@@ -1,1 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>像素芙莉蓮養成日記</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=DotGothic16&display=swap');
 
+    * { box-sizing: border-box; font-family: 'DotGothic16', monospace; }
+    body {
+      background: #1e222b;
+      color: #f0f4f8;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      margin: 0;
+      padding: 16px;
+    }
+    .game-box {
+      background: #2b313f;
+      border: 4px solid #dce3ee;
+      box-shadow: 0 0 0 4px #1e222b, 0 12px 24px rgba(0,0,0,0.4);
+      max-width: 420px;
+      width: 100%;
+      padding: 20px;
+      text-align: center;
+    }
+    h1 { font-size: 22px; margin: 0 0 8px; color: #a7d8de; }
+    .level-badge {
+      font-size: 13px;
+      color: #ffe08a;
+      margin-bottom: 12px;
+    }
+    .screen {
+      background: #3d4859;
+      border: 4px solid #1e222b;
+      height: 220px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+      margin-bottom: 14px;
+      overflow: hidden;
+    }
+    canvas {
+      image-rendering: pixelated;
+      width: 144px;
+      height: 144px;
+      transition: transform 0.2s;
+    }
+    .bounce { animation: bounce 0.4s ease; }
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-14px); }
+    }
+    .dialogue {
+      background: #1e222b;
+      border: 2px solid #8fa1b8;
+      padding: 10px;
+      min-height: 54px;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 14px;
+      line-height: 1.4;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 16px;
+      text-align: left;
+      font-size: 13px;
+    }
+    .stat-bar {
+      background: #1e222b;
+      height: 12px;
+      border: 2px solid #596780;
+      margin-top: 2px;
+    }
+    .fill { height: 100%; transition: width 0.3s; }
+    .fill.hunger { background: #ff9f68; }
+    .fill.energy { background: #7dd3fc; }
+    .fill.mood { background: #f472b6; }
+    .fill.exp { background: #a3e635; }
+
+    .actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+    button {
+      background: #475569;
+      color: #fff;
+      border: 3px solid #cbd5e1;
+      padding: 10px 6px;
+      font-size: 14px;
+      cursor: pointer;
+    }
+    button:hover { background: #5a6b82; }
+    button:active { transform: translateY(2px); }
+  </style>
+</head>
+<body>
+
+<div class="game-box">
+  <h1>像素芙莉蓮</h1>
+  <div class="level-badge" id="levelText">Lv.1 散步中的精靈</div>
+
+  <div class="screen">
+    <canvas id="frierenCanvas" width="16" height="16"></canvas>
+  </div>
+
+  <div class="dialogue" id="dialogue">「……嗯？找我有什麼事嗎？」</div>
+
+  <div class="stats">
+    <div>飽足度 <span id="hungerVal">70</span>%<div class="stat-bar"><div class="fill hunger" id="hungerBar"></div></div></div>
+    <div>活力 <span id="energyVal">70</span>%<div class="stat-bar"><div class="fill energy" id="energyBar"></div></div></div>
+    <div>心情 <span id="moodVal">70</span>%<div class="stat-bar"><div class="fill mood" id="moodBar"></div></div></div>
+    <div>魔法經驗 <span id="expVal">0</span>%<div class="stat-bar"><div class="fill exp" id="expBar"></div></div></div>
+  </div>
+
+  <div class="actions">
+    <button onclick="doAction('feed')">餵漢堡排</button>
+    <button onclick="doAction('sleep')">睡午覺</button>
+    <button onclick="doAction('read')">讀魔法書</button>
+    <button onclick="doAction('mimic')">開寶箱</button>
+  </div>
+</div>
+
+<script>
+  const defaultState = { hunger: 70, energy: 70, mood: 70, exp: 0, level: 1, mode: 'normal' };
+  let state = JSON.parse(localStorage.getItem('frieren_save')) || defaultState;
+
+  const spells = [
+    "讓葡萄變酸的魔法",
+    "把衣服洗得更乾淨的魔法",
+    "讓熱茶保持溫熱的魔法",
+    "變出花田的魔法",
+    "把銅像擦亮亮的魔法"
+  ];
+
+  // 簡易 16x16 像素芙莉蓮色票
+  const palette = {
+    '.': null,
+    'W': '#e6eef2', // 白髮
+    'S': '#f7dcc8', // 膚色
+    'G': '#4ec9a0', // 綠眼
+    'B': '#1f2937', // 深色線條/靴子
+    'L': '#fefefe', // 白袍
+    'Y': '#e0b84c', // 金飾
+    'R': '#d94848', // 寶箱怪/紅耳環
+    'M': '#7c4d2b'  // 寶箱木頭
+  };
+
+  const sprites = {
+    normal: [
+      "....WWWWWWWW....",
+      "...WWWWWWWWWW...",
+      "..WWWWWWWWWWWW..",
+      ".WW.WWSSSSWW.WW.",
+      ".WW.WWSGWSGW.WW.",
+      ".WW.WWSSSSWW.WW.",
+      ".WW..WWSSWW..WW.",
+      ".WW..YLLLLLY.WW.",
+      "....LLLLLLLL....",
+      "...LLLLYYYYLL...",
+      "...LLLLLLLLLL...",
+      "....LLLLLLLL....",
+      "....LLLLLLLL....",
+      ".....LL..LL.....",
+      ".....BB..BB.....",
+      "................"
+    ],
+    sleep: [
+      "................",
+      "................",
+      "....WWWWWWWW....",
+      "...WWWWWWWWWW...",
+      "..WWWWWWWWWWWW..",
+      ".WW.WWSSSSWW.WW.",
+      ".WW.WWBBBBWW.WW.",
+      ".WW.WWSSSSWW.WW.",
+      ".WW..WWSSWW..WW.",
+      "...LLLLLLLLLL...",
+      "..LLLLYYYYLLLL..",
+      "..LLLLLLLLLLLL..",
+      "..LLLLLLLLLLLL..",
+      "...BBBBBBBBBB...",
+      "................",
+      "................"
+    ],
+    mimic: [
+      "................",
+      "..MMMMMMMMMMMM..",
+      ".MYYYYYYYYYYYYM.",
+      ".MBBBBBBBBBBBBM.",
+      ".MBWWWWWWWWWWBM.",
+      ".MBRRRRRRRRRRBM.",
+      ".MBBBBBBBBBBBBM.",
+      ".MYYYYYYYYYYYYM.",
+      "..MMMMLLLLMMMM..",
+      "..MMMMLLLLMMMM..",
+      "..MMMMMLLMMMMM..",
+      "......BBBB......",
+      ".....BB..BB.....",
+      "................",
+      "................",
+      "................"
+    ]
+  };
+
+  const canvas = document.getElementById('frierenCanvas');
+  const ctx = canvas.getContext('2d');
+
+  function drawSprite(mode) {
+    ctx.clearRect(0, 0, 16, 16);
+    const grid = sprites[mode] || sprites.normal;
+    grid.forEach((row, y) => {
+      [...row].forEach((ch, x) => {
+        if (palette[ch]) {
+          ctx.fillStyle = palette[ch];
+          ctx.fillRect(x, y, 1, 1);
+        }
+      });
+    });
+  }
+
+  function clamp(val) { return Math.max(0, Math.min(100, val)); }
+
+  function saveAndRender(msg) {
+    state.hunger = clamp(state.hunger);
+    state.energy = clamp(state.energy);
+    state.mood = clamp(state.mood);
+
+    if (state.exp >= 100) {
+      state.level += 1;
+      state.exp -= 100;
+      msg = `升級了！現在是 Lv.${state.level} 魔法使。`;
+    }
+
+    localStorage.setItem('frieren_save', JSON.stringify(state));
+
+    document.getElementById('hungerVal').textContent = state.hunger;
+    document.getElementById('energyVal').textContent = state.energy;
+    document.getElementById('moodVal').textContent = state.mood;
+    document.getElementById('expVal').textContent = state.exp;
+
+    document.getElementById('hungerBar').style.width = state.hunger + '%';
+    document.getElementById('energyBar').style.width = state.energy + '%';
+    document.getElementById('moodBar').style.width = state.mood + '%';
+    document.getElementById('expBar').style.width = state.exp + '%';
+
+    document.getElementById('levelText').textContent =
+      `Lv.${state.level} ${state.level >= 5 ? '千年的大魔法使' : '散步中的精靈'}`;
+
+    if (msg) document.getElementById('dialogue').textContent = msg;
+    drawSprite(state.mode);
+
+    canvas.classList.remove('bounce');
+    void canvas.offsetWidth;
+    canvas.classList.add('bounce');
+  }
+
+  function doAction(type) {
+    if (type === 'feed') {
+      state.mode = 'normal';
+      state.hunger += 20;
+      state.mood += 10;
+      saveAndRender('「這個漢堡排，比想像中還好吃呢。」');
+    } else if (type === 'sleep') {
+      state.mode = 'sleep';
+      state.energy += 25;
+      state.hunger -= 5;
+      saveAndRender('「再睡五分鐘……（呼嚕）」');
+    } else if (type === 'read') {
+      state.mode = 'normal';
+      if (state.energy < 15) {
+        saveAndRender('「好睏，看不下去魔導書了……」');
+        return;
+      }
+      state.energy -= 10;
+      state.exp += 25;
+      state.mood += 15;
+      const spell = spells[Math.floor(Math.random() * spells.length)];
+      saveAndRender(`「學會了『${spell}』！」`);
+    } else if (type === 'mimic') {
+      if (Math.random() < 0.75) {
+        state.mode = 'mimic';
+        state.mood -= 10;
+        state.energy -= 5;
+        saveAndRender('「好黑啊！好可怕啊！快拉我出去！」');
+      } else {
+        state.mode = 'normal';
+        state.exp += 40;
+        state.mood += 25;
+        saveAndRender('「你看，真的是稀有魔導書！1% 的機率被我抽到了！」');
+      }
+    }
+  }
+
+  saveAndRender();
+</script>
+</body>
+</html>
