@@ -30,7 +30,6 @@
     h1 { font-size: 22px; margin: 0 0 4px; color: #a7d8de; }
     .level-badge { font-size: 13px; color: #ffe08a; margin-bottom: 10px; }
 
-    /* 地圖切換按鈕列 */
     .map-nav {
       display: flex;
       gap: 6px;
@@ -53,7 +52,6 @@
       font-weight: bold;
     }
 
-    /* 全地圖場景容器 (16:9 比例) */
     .screen {
       background-color: #3d4859;
       background-image: url('map.png');
@@ -91,15 +89,8 @@
       pointer-events: none;
       z-index: 10;
     }
-    #frierenWrap {
-      position: absolute;
-      width: 48px;
-      height: 48px;
-      left: 280px;
-      top: 160px;
-      pointer-events: none;
-      z-index: 5;
-    }
+
+    /* 角色與寶箱共用陰影 */
     .shadow {
       position: absolute;
       bottom: 2px;
@@ -110,6 +101,38 @@
       background: rgba(0, 0, 0, 0.35);
       border-radius: 50%;
     }
+
+    /* 場景內的寶箱 */
+    #chestWrap {
+      position: absolute;
+      width: 40px;
+      height: 40px;
+      z-index: 4;
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+    #chestWrap:hover { transform: scale(1.1); }
+    #chestCanvas {
+      image-rendering: pixelated;
+      width: 40px;
+      height: 40px;
+      position: relative;
+      animation: chestPulse 2s infinite ease-in-out;
+    }
+    @keyframes chestPulse {
+      0%, 100% { filter: drop-shadow(0 0 2px #fde047); }
+      50% { filter: drop-shadow(0 0 8px #facc15); }
+    }
+
+    #frierenWrap {
+      position: absolute;
+      width: 48px;
+      height: 48px;
+      left: 280px;
+      top: 160px;
+      pointer-events: none;
+      z-index: 5;
+    }
     #frierenCanvas {
       image-rendering: pixelated;
       width: 48px;
@@ -118,7 +141,6 @@
       transform-origin: bottom center;
     }
 
-    /* 施放溶解魔法時的趣味閃爍特效 */
     .sparkle { animation: sparkle 0.6s ease; }
     @keyframes sparkle {
       0%, 100% { filter: brightness(1); }
@@ -160,7 +182,7 @@
 
     .actions {
       display: grid;
-      grid-template-columns: repeat(5, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       gap: 6px;
     }
     button.act-btn {
@@ -189,7 +211,6 @@
   <h1>像素芙莉蓮</h1>
   <div class="level-badge" id="levelText">Lv.1 散步中的精靈</div>
 
-  <!-- 地圖傳送按鈕 -->
   <div class="map-nav">
     <button class="map-btn active" id="btn-village" onclick="travelTo('village')">村莊草地</button>
     <button class="map-btn" id="btn-cave" onclick="travelTo('cave')">晶瑩洞穴</button>
@@ -198,15 +219,23 @@
   </div>
 
   <div class="screen" id="gameScreen">
-    <div class="hint">點擊地圖移動 或 按 WASD / 方向鍵</div>
+    <div class="hint">點擊寶箱或地面移動 / 按 WASD</div>
     <div class="loc-tag" id="locTag">村莊草地</div>
+
+    <!-- 場景內的寶箱怪 -->
+    <div id="chestWrap" title="點擊讓芙莉蓮走過去開寶箱">
+      <div class="shadow"></div>
+      <canvas id="chestCanvas" width="16" height="16"></canvas>
+    </div>
+
+    <!-- 芙莉蓮 -->
     <div id="frierenWrap">
       <div class="shadow"></div>
       <canvas id="frierenCanvas" width="16" height="16"></canvas>
     </div>
   </div>
 
-  <div class="dialogue" id="dialogue">「……這片草地很安靜，適合四處逛逛呢。」</div>
+  <div class="dialogue" id="dialogue">「……那邊有個發光的寶箱，去看看好了。」</div>
 
   <div class="stats">
     <div>飽足度 <span id="hungerVal">70</span>%<div class="stat-bar"><div class="fill hunger" id="hungerBar"></div></div></div>
@@ -219,32 +248,36 @@
     <button class="act-btn" onclick="doAction('feed')">餵漢堡排</button>
     <button class="act-btn" onclick="doAction('sleep')">睡午覺</button>
     <button class="act-btn" onclick="doAction('read')">讀魔法書</button>
-    <button class="act-btn" onclick="doAction('mimic')">開寶箱</button>
     <button class="act-btn potion" onclick="doAction('dissolve')">溶解衣服魔法</button>
   </div>
 </div>
 
 <script>
+  // 每張地圖的寶箱預設出現比例座標 (rx, ry 為 0~1 之間)
   const maps = {
     village: {
       name: '村莊草地',
       bg: 'map.png',
-      quote: '「……這片草地很安靜，適合四處逛逛呢。」'
+      quote: '「……這片草地很安靜，咦，那邊怎麼有個寶箱？」',
+      chestPos: { rx: 0.78, ry: 0.56 }
     },
     cave: {
       name: '晶瑩洞穴',
       bg: 'cave.png',
-      quote: '「這裡的魔力結晶好漂亮，深處應該藏著寶箱吧？」'
+      quote: '「這裡的魔力結晶好漂亮，深處果然藏著寶箱呢。」',
+      chestPos: { rx: 0.22, ry: 0.62 }
     },
     church: {
       name: '教堂村莊',
       bg: 'church.png',
-      quote: '「……辛梅爾那時候，也是在這裡的蒼月草花海旁邊呢。」'
+      quote: '「……辛梅爾那時候，也是在這裡的蒼月草花海旁邊呢。」',
+      chestPos: { rx: 0.72, ry: 0.66 }
     },
     ruins: {
       name: '古老遺跡',
       bg: 'ruins.png',
-      quote: '「……石門後面那個寶箱，一定不是寶箱怪吧？（走過去）」'
+      quote: '「……石門後面那個寶箱，一定不是寶箱怪吧？（眼神發亮）」',
+      chestPos: { rx: 0.54, ry: 0.36 }
     }
   };
 
@@ -265,7 +298,7 @@
     '.': null,
     'W': '#e6eef2', 'S': '#f7dcc8', 'G': '#4ec9a0',
     'B': '#1f2937', 'L': '#fefefe', 'Y': '#e0b84c',
-    'R': '#d94848', 'M': '#7c4d2b'
+    'R': '#d94848', 'M': '#7c4d2b', 'D': '#4a2e19'
   };
 
   const sprites = {
@@ -322,6 +355,24 @@
       "................",
       "................",
       "................"
+    ],
+    chest: [
+      "................",
+      "................",
+      "................",
+      "..MMMMMMMMMMMM..",
+      ".MYYYYYYYYYYYYM.",
+      ".MMMMMMMMMMMMMM.",
+      ".MDMDMDMDMDMDMD.",
+      ".YYYYYYBBYYYYYY.",
+      ".MYYYYYBBYYYYYM.",
+      ".MMMMMMMMMMMMMM.",
+      ".MDDDDDDDDDDDDM.",
+      ".MYYYYYYYYYYYYM.",
+      "..BBBBBBBBBBBB..",
+      "................",
+      "................",
+      "................"
     ]
   };
 
@@ -330,23 +381,86 @@
   const canvas = document.getElementById('frierenCanvas');
   const ctx = canvas.getContext('2d');
 
+  const chestWrap = document.getElementById('chestWrap');
+  const chestCanvas = document.getElementById('chestCanvas');
+  const chestCtx = chestCanvas.getContext('2d');
+
   let posX = 280, posY = 160;
   let targetX = 280, targetY = 160;
   let facing = 1;
   let walkTick = 0;
 
-  function drawSprite(mode) {
-    ctx.clearRect(0, 0, 16, 16);
+  let chestActive = true;
+  let chestX = 400, chestY = 180;
+  let chestCooldown = null;
+
+  function drawGrid(targetCtx, mode) {
+    targetCtx.clearRect(0, 0, 16, 16);
     const grid = sprites[mode] || sprites.normal;
     grid.forEach((row, y) => {
       [...row].forEach((ch, x) => {
         if (palette[ch]) {
-          ctx.fillStyle = palette[ch];
-          ctx.fillRect(x, y, 1, 1);
+          targetCtx.fillStyle = palette[ch];
+          targetCtx.fillRect(x, y, 1, 1);
         }
       });
     });
   }
+
+  function spawnChest(mapId, randomSpot = false) {
+    const m = maps[mapId];
+    const w = screen.clientWidth || 640;
+    const h = screen.clientHeight || 360;
+    if (randomSpot) {
+      chestX = 40 + Math.random() * (w - 100);
+      chestY = 70 + Math.random() * (h - 130);
+    } else {
+      chestX = m.chestPos.rx * w - 20;
+      chestY = m.chestPos.ry * h - 20;
+    }
+    chestWrap.style.left = `${chestX}px`;
+    chestWrap.style.top = `${chestY}px`;
+    chestWrap.style.display = 'block';
+    chestActive = true;
+    drawGrid(chestCtx, 'chest');
+  }
+
+  function openChest() {
+    if (!chestActive) return;
+    chestActive = false;
+    chestWrap.style.display = 'none';
+
+    if (Math.random() < 0.75) {
+      state.mode = 'mimic';
+      state.mood -= 10;
+      state.energy -= 5;
+      saveAndRender('「好黑啊！好可怕啊！快拉我出去！」（果然是寶箱怪…）');
+    } else {
+      state.mode = 'normal';
+      state.exp += 40;
+      state.mood += 25;
+      saveAndRender('「你看，真的是稀有魔導書！1% 的機率被我抽到了！」');
+    }
+
+    // 7 秒後在該地圖重新冒出一個寶箱
+    clearTimeout(chestCooldown);
+    chestCooldown = setTimeout(() => {
+      spawnChest(state.map, true);
+    }, 7000);
+  }
+
+  // 直接點擊寶箱，讓芙莉蓮走過去開
+  chestWrap.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!chestActive) return;
+    if (state.mode === 'sleep' || state.mode === 'mimic') {
+      state.mode = 'normal';
+      drawGrid(ctx, 'normal');
+    }
+    targetX = chestX;
+    targetY = chestY;
+    document.getElementById('dialogue').textContent = '「哦！有寶箱！一定不是寶箱怪吧！」';
+  });
 
   function travelTo(mapId) {
     if (!maps[mapId]) return;
@@ -360,11 +474,14 @@
     document.querySelectorAll('.map-btn').forEach(btn => btn.classList.remove('active'));
     document.getElementById(`btn-${mapId}`).classList.add('active');
 
-    posX = (screen.clientWidth - 48) / 2;
-    posY = (screen.clientHeight - 48) * 0.65;
+    const w = screen.clientWidth || 640;
+    const h = screen.clientHeight || 360;
+    posX = (w - 48) / 2;
+    posY = (h - 48) * 0.65;
     targetX = posX;
     targetY = posY;
 
+    spawnChest(mapId, false);
     saveAndRender(m.quote);
   }
 
@@ -374,22 +491,33 @@
     const maxH = screen.clientHeight - 48;
     targetX = Math.max(0, Math.min(maxW, e.clientX - rect.left - 24));
     targetY = Math.max(0, Math.min(maxH, e.clientY - rect.top - 40));
-    if (state.mode === 'sleep') { state.mode = 'normal'; drawSprite('normal'); }
+    if (state.mode === 'sleep' || state.mode === 'mimic') {
+      state.mode = 'normal';
+      drawGrid(ctx, 'normal');
+    }
   });
 
   const keys = {};
   window.addEventListener('keydown', (e) => { keys[e.key] = true; });
   window.addEventListener('keyup', (e) => { keys[e.key] = false; });
 
+  // 芙莉蓮的 AI：閒置時會自己散步，而且看到寶箱會忍不住自己走過去！
   setInterval(() => {
     const dist = Math.hypot(targetX - posX, targetY - posY);
-    if (state.mode === 'normal' && dist < 3 && Math.random() < 0.65) {
-      const maxW = screen.clientWidth - 48;
-      const maxH = screen.clientHeight - 48;
-      targetX = Math.random() * maxW;
-      targetY = 30 + Math.random() * (maxH - 30);
+    if (state.mode === 'normal' && dist < 3) {
+      if (chestActive && Math.random() < 0.7) {
+        // 70% 機率被寶箱吸引，自己走過去開
+        targetX = chestX;
+        targetY = chestY;
+        document.getElementById('dialogue').textContent = '「……那邊的寶箱，感覺有稀有魔導書呢。」';
+      } else if (Math.random() < 0.55) {
+        const maxW = screen.clientWidth - 48;
+        const maxH = screen.clientHeight - 48;
+        targetX = Math.random() * maxW;
+        targetY = 30 + Math.random() * (maxH - 30);
+      }
     }
-  }, 4500);
+  }, 4000);
 
   function gameLoop() {
     const maxW = screen.clientWidth - 48;
@@ -404,7 +532,10 @@
     if (dxKey !== 0 || dyKey !== 0) {
       targetX = Math.max(0, Math.min(maxW, posX + dxKey * 12));
       targetY = Math.max(0, Math.min(maxH, posY + dyKey * 12));
-      if (state.mode === 'sleep') { state.mode = 'normal'; drawSprite('normal'); }
+      if (state.mode === 'sleep' || state.mode === 'mimic') {
+        state.mode = 'normal';
+        drawGrid(ctx, 'normal');
+      }
     }
 
     const dx = targetX - posX;
@@ -412,7 +543,7 @@
     const dist = Math.hypot(dx, dy);
     let isMoving = false;
 
-    if (dist > 2 && state.mode !== 'sleep') {
+    if (dist > 2 && state.mode !== 'sleep' && state.mode !== 'mimic') {
       const speed = 2.2;
       posX += (dx / dist) * Math.min(speed, dist);
       posY += (dy / dist) * Math.min(speed, dist);
@@ -421,6 +552,14 @@
       walkTick += 0.25;
     } else {
       walkTick = 0;
+    }
+
+    // 碰撞偵測：芙莉蓮走到寶箱旁邊時自動開箱！
+    if (chestActive && state.mode === 'normal') {
+      const distToChest = Math.hypot((posX + 24) - (chestX + 20), (posY + 24) - (chestY + 20));
+      if (distToChest < 28) {
+        openChest();
+      }
     }
 
     const bob = isMoving ? Math.abs(Math.sin(walkTick)) * -5 : 0;
@@ -460,7 +599,7 @@
       `Lv.${state.level} ${state.level >= 5 ? '千年的大魔法使' : '散步中的精靈'}`;
 
     if (msg) document.getElementById('dialogue').textContent = msg;
-    drawSprite(state.mode);
+    drawGrid(ctx, state.mode);
   }
 
   function triggerSparkle() {
@@ -497,18 +636,6 @@
         saveAndRender('學會了「只把衣服溶解的魔法」！費倫：『芙莉蓮大人，這是什麼變態藥水啊……』');
       } else {
         saveAndRender(`「學會了『${spell}』！」`);
-      }
-    } else if (type === 'mimic') {
-      if (Math.random() < 0.75) {
-        state.mode = 'mimic';
-        state.mood -= 10;
-        state.energy -= 5;
-        saveAndRender('「好黑啊！好可怕啊！快拉我出去！」');
-      } else {
-        state.mode = 'normal';
-        state.exp += 40;
-        state.mood += 25;
-        saveAndRender('「你看，真的是稀有魔導書！1% 的機率被我抽到了！」');
       }
     } else if (type === 'dissolve') {
       state.mode = 'normal';
