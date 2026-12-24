@@ -22,40 +22,110 @@
       background: #2b313f;
       border: 4px solid #dce3ee;
       box-shadow: 0 0 0 4px #1e222b, 0 12px 24px rgba(0,0,0,0.4);
-      max-width: 420px;
+      max-width: 680px;
       width: 100%;
-      padding: 20px;
+      padding: 18px;
       text-align: center;
     }
-    h1 { font-size: 22px; margin: 0 0 8px; color: #a7d8de; }
-    .level-badge {
-      font-size: 13px;
-      color: #ffe08a;
-      margin-bottom: 12px;
-    }
-    .screen {
-      background: #3d4859;
-      border: 4px solid #1e222b;
-      height: 220px;
+    h1 { font-size: 22px; margin: 0 0 4px; color: #a7d8de; }
+    .level-badge { font-size: 13px; color: #ffe08a; margin-bottom: 10px; }
+
+    /* 地圖切換按鈕列 */
+    .map-nav {
       display: flex;
-      flex-direction: column;
+      gap: 6px;
       justify-content: center;
-      align-items: center;
+      margin-bottom: 10px;
+      flex-wrap: wrap;
+    }
+    .map-btn {
+      background: #334155;
+      color: #e2e8f0;
+      border: 2px solid #94a3b8;
+      padding: 5px 12px;
+      font-size: 13px;
+      cursor: pointer;
+    }
+    .map-btn.active {
+      background: #a7d8de;
+      color: #1e222b;
+      border-color: #fff;
+      font-weight: bold;
+    }
+
+    /* 全地圖場景容器 (16:9 比例) */
+    .screen {
+      background-color: #3d4859;
+      background-image: url('map.png');
+      background-size: cover;
+      background-position: center;
+      border: 4px solid #1e222b;
+      width: 100%;
+      aspect-ratio: 16 / 9;
       position: relative;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       overflow: hidden;
+      cursor: pointer;
+      transition: background-image 0.25s ease;
     }
-    canvas {
+    .hint {
+      position: absolute;
+      top: 8px;
+      left: 10px;
+      font-size: 11px;
+      background: rgba(0, 0, 0, 0.6);
+      padding: 3px 7px;
+      border-radius: 3px;
+      pointer-events: none;
+      z-index: 10;
+    }
+    .loc-tag {
+      position: absolute;
+      top: 8px;
+      right: 10px;
+      font-size: 12px;
+      background: rgba(0, 0, 0, 0.65);
+      color: #ffe08a;
+      padding: 3px 8px;
+      border: 1px solid #ffe08a;
+      pointer-events: none;
+      z-index: 10;
+    }
+    #frierenWrap {
+      position: absolute;
+      width: 48px;
+      height: 48px;
+      left: 280px;
+      top: 160px;
+      pointer-events: none;
+      z-index: 5;
+    }
+    .shadow {
+      position: absolute;
+      bottom: 2px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 26px;
+      height: 8px;
+      background: rgba(0, 0, 0, 0.35);
+      border-radius: 50%;
+    }
+    #frierenCanvas {
       image-rendering: pixelated;
-      width: 144px;
-      height: 144px;
-      transition: transform 0.2s;
+      width: 48px;
+      height: 48px;
+      position: relative;
+      transform-origin: bottom center;
     }
-    .bounce { animation: bounce 0.4s ease; }
-    @keyframes bounce {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-14px); }
+
+    /* 施放溶解魔法時的趣味閃爍特效 */
+    .sparkle { animation: sparkle 0.6s ease; }
+    @keyframes sparkle {
+      0%, 100% { filter: brightness(1); }
+      25%, 75% { filter: brightness(2.2) hue-rotate(180deg); }
+      50% { filter: brightness(1.5) drop-shadow(0 0 8px #f472b6); }
     }
+
     .dialogue {
       background: #1e222b;
       border: 2px solid #8fa1b8;
@@ -65,14 +135,14 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
       line-height: 1.4;
     }
     .stats {
       display: grid;
       grid-template-columns: 1fr 1fr;
       gap: 8px;
-      margin-bottom: 16px;
+      margin-bottom: 14px;
       text-align: left;
       font-size: 13px;
     }
@@ -90,19 +160,27 @@
 
     .actions {
       display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
     }
-    button {
+    button.act-btn {
       background: #475569;
       color: #fff;
       border: 3px solid #cbd5e1;
-      padding: 10px 6px;
-      font-size: 14px;
+      padding: 9px 4px;
+      font-size: 12px;
       cursor: pointer;
     }
-    button:hover { background: #5a6b82; }
-    button:active { transform: translateY(2px); }
+    button.act-btn:hover { background: #5a6b82; }
+    button.act-btn:active { transform: translateY(2px); }
+    button.act-btn.potion {
+      background: #6b21a8;
+      border-color: #e9d5ff;
+    }
+    button.act-btn.potion:hover { background: #7e22ce; }
+    @media (max-width: 520px) {
+      .actions { grid-template-columns: repeat(2, 1fr); }
+    }
   </style>
 </head>
 <body>
@@ -111,11 +189,24 @@
   <h1>像素芙莉蓮</h1>
   <div class="level-badge" id="levelText">Lv.1 散步中的精靈</div>
 
-  <div class="screen">
-    <canvas id="frierenCanvas" width="16" height="16"></canvas>
+  <!-- 地圖傳送按鈕 -->
+  <div class="map-nav">
+    <button class="map-btn active" id="btn-village" onclick="travelTo('village')">村莊草地</button>
+    <button class="map-btn" id="btn-cave" onclick="travelTo('cave')">晶瑩洞穴</button>
+    <button class="map-btn" id="btn-church" onclick="travelTo('church')">教堂村莊</button>
+    <button class="map-btn" id="btn-ruins" onclick="travelTo('ruins')">古老遺跡</button>
   </div>
 
-  <div class="dialogue" id="dialogue">「……嗯？找我有什麼事嗎？」</div>
+  <div class="screen" id="gameScreen">
+    <div class="hint">點擊地圖移動 或 按 WASD / 方向鍵</div>
+    <div class="loc-tag" id="locTag">村莊草地</div>
+    <div id="frierenWrap">
+      <div class="shadow"></div>
+      <canvas id="frierenCanvas" width="16" height="16"></canvas>
+    </div>
+  </div>
+
+  <div class="dialogue" id="dialogue">「……這片草地很安靜，適合四處逛逛呢。」</div>
 
   <div class="stats">
     <div>飽足度 <span id="hungerVal">70</span>%<div class="stat-bar"><div class="fill hunger" id="hungerBar"></div></div></div>
@@ -125,36 +216,56 @@
   </div>
 
   <div class="actions">
-    <button onclick="doAction('feed')">餵漢堡排</button>
-    <button onclick="doAction('sleep')">睡午覺</button>
-    <button onclick="doAction('read')">讀魔法書</button>
-    <button onclick="doAction('mimic')">開寶箱</button>
+    <button class="act-btn" onclick="doAction('feed')">餵漢堡排</button>
+    <button class="act-btn" onclick="doAction('sleep')">睡午覺</button>
+    <button class="act-btn" onclick="doAction('read')">讀魔法書</button>
+    <button class="act-btn" onclick="doAction('mimic')">開寶箱</button>
+    <button class="act-btn potion" onclick="doAction('dissolve')">溶解衣服魔法</button>
   </div>
 </div>
 
 <script>
-  const defaultState = { hunger: 70, energy: 70, mood: 70, exp: 0, level: 1, mode: 'normal' };
+  const maps = {
+    village: {
+      name: '村莊草地',
+      bg: 'map.png',
+      quote: '「……這片草地很安靜，適合四處逛逛呢。」'
+    },
+    cave: {
+      name: '晶瑩洞穴',
+      bg: 'cave.png',
+      quote: '「這裡的魔力結晶好漂亮，深處應該藏著寶箱吧？」'
+    },
+    church: {
+      name: '教堂村莊',
+      bg: 'church.png',
+      quote: '「……辛梅爾那時候，也是在這裡的蒼月草花海旁邊呢。」'
+    },
+    ruins: {
+      name: '古老遺跡',
+      bg: 'ruins.png',
+      quote: '「……石門後面那個寶箱，一定不是寶箱怪吧？（走過去）」'
+    }
+  };
+
+  const defaultState = { hunger: 70, energy: 70, mood: 70, exp: 0, level: 1, mode: 'normal', map: 'village' };
   let state = JSON.parse(localStorage.getItem('frieren_save')) || defaultState;
+  if (!maps[state.map]) state.map = 'village';
 
   const spells = [
     "讓葡萄變酸的魔法",
     "把衣服洗得更乾淨的魔法",
     "讓熱茶保持溫熱的魔法",
     "變出花田的魔法",
-    "把銅像擦亮亮的魔法"
+    "把銅像擦亮亮的魔法",
+    "只把衣服溶解的魔法"
   ];
 
-  // 簡易 16x16 像素芙莉蓮色票
   const palette = {
     '.': null,
-    'W': '#e6eef2', // 白髮
-    'S': '#f7dcc8', // 膚色
-    'G': '#4ec9a0', // 綠眼
-    'B': '#1f2937', // 深色線條/靴子
-    'L': '#fefefe', // 白袍
-    'Y': '#e0b84c', // 金飾
-    'R': '#d94848', // 寶箱怪/紅耳環
-    'M': '#7c4d2b'  // 寶箱木頭
+    'W': '#e6eef2', 'S': '#f7dcc8', 'G': '#4ec9a0',
+    'B': '#1f2937', 'L': '#fefefe', 'Y': '#e0b84c',
+    'R': '#d94848', 'M': '#7c4d2b'
   };
 
   const sprites = {
@@ -214,8 +325,15 @@
     ]
   };
 
+  const screen = document.getElementById('gameScreen');
+  const wrap = document.getElementById('frierenWrap');
   const canvas = document.getElementById('frierenCanvas');
   const ctx = canvas.getContext('2d');
+
+  let posX = 280, posY = 160;
+  let targetX = 280, targetY = 160;
+  let facing = 1;
+  let walkTick = 0;
 
   function drawSprite(mode) {
     ctx.clearRect(0, 0, 16, 16);
@@ -228,6 +346,89 @@
         }
       });
     });
+  }
+
+  function travelTo(mapId) {
+    if (!maps[mapId]) return;
+    state.map = mapId;
+    state.mode = 'normal';
+    const m = maps[mapId];
+
+    screen.style.backgroundImage = `url('${m.bg}')`;
+    document.getElementById('locTag').textContent = m.name;
+
+    document.querySelectorAll('.map-btn').forEach(btn => btn.classList.remove('active'));
+    document.getElementById(`btn-${mapId}`).classList.add('active');
+
+    posX = (screen.clientWidth - 48) / 2;
+    posY = (screen.clientHeight - 48) * 0.65;
+    targetX = posX;
+    targetY = posY;
+
+    saveAndRender(m.quote);
+  }
+
+  screen.addEventListener('click', (e) => {
+    const rect = screen.getBoundingClientRect();
+    const maxW = screen.clientWidth - 48;
+    const maxH = screen.clientHeight - 48;
+    targetX = Math.max(0, Math.min(maxW, e.clientX - rect.left - 24));
+    targetY = Math.max(0, Math.min(maxH, e.clientY - rect.top - 40));
+    if (state.mode === 'sleep') { state.mode = 'normal'; drawSprite('normal'); }
+  });
+
+  const keys = {};
+  window.addEventListener('keydown', (e) => { keys[e.key] = true; });
+  window.addEventListener('keyup', (e) => { keys[e.key] = false; });
+
+  setInterval(() => {
+    const dist = Math.hypot(targetX - posX, targetY - posY);
+    if (state.mode === 'normal' && dist < 3 && Math.random() < 0.65) {
+      const maxW = screen.clientWidth - 48;
+      const maxH = screen.clientHeight - 48;
+      targetX = Math.random() * maxW;
+      targetY = 30 + Math.random() * (maxH - 30);
+    }
+  }, 4500);
+
+  function gameLoop() {
+    const maxW = screen.clientWidth - 48;
+    const maxH = screen.clientHeight - 48;
+    let dxKey = 0, dyKey = 0;
+
+    if (keys['ArrowLeft'] || keys['a'] || keys['A']) dxKey -= 1;
+    if (keys['ArrowRight'] || keys['d'] || keys['D']) dxKey += 1;
+    if (keys['ArrowUp'] || keys['w'] || keys['W']) dyKey -= 1;
+    if (keys['ArrowDown'] || keys['s'] || keys['S']) dyKey += 1;
+
+    if (dxKey !== 0 || dyKey !== 0) {
+      targetX = Math.max(0, Math.min(maxW, posX + dxKey * 12));
+      targetY = Math.max(0, Math.min(maxH, posY + dyKey * 12));
+      if (state.mode === 'sleep') { state.mode = 'normal'; drawSprite('normal'); }
+    }
+
+    const dx = targetX - posX;
+    const dy = targetY - posY;
+    const dist = Math.hypot(dx, dy);
+    let isMoving = false;
+
+    if (dist > 2 && state.mode !== 'sleep') {
+      const speed = 2.2;
+      posX += (dx / dist) * Math.min(speed, dist);
+      posY += (dy / dist) * Math.min(speed, dist);
+      if (Math.abs(dx) > 0.5) facing = dx > 0 ? 1 : -1;
+      isMoving = true;
+      walkTick += 0.25;
+    } else {
+      walkTick = 0;
+    }
+
+    const bob = isMoving ? Math.abs(Math.sin(walkTick)) * -5 : 0;
+    wrap.style.left = `${posX}px`;
+    wrap.style.top = `${posY}px`;
+    canvas.style.transform = `translateY(${bob}px) scaleX(${facing})`;
+
+    requestAnimationFrame(gameLoop);
   }
 
   function clamp(val) { return Math.max(0, Math.min(100, val)); }
@@ -260,10 +461,12 @@
 
     if (msg) document.getElementById('dialogue').textContent = msg;
     drawSprite(state.mode);
+  }
 
-    canvas.classList.remove('bounce');
+  function triggerSparkle() {
+    canvas.classList.remove('sparkle');
     void canvas.offsetWidth;
-    canvas.classList.add('bounce');
+    canvas.classList.add('sparkle');
   }
 
   function doAction(type) {
@@ -274,6 +477,8 @@
       saveAndRender('「這個漢堡排，比想像中還好吃呢。」');
     } else if (type === 'sleep') {
       state.mode = 'sleep';
+      targetX = posX;
+      targetY = posY;
       state.energy += 25;
       state.hunger -= 5;
       saveAndRender('「再睡五分鐘……（呼嚕）」');
@@ -287,7 +492,12 @@
       state.exp += 25;
       state.mood += 15;
       const spell = spells[Math.floor(Math.random() * spells.length)];
-      saveAndRender(`「學會了『${spell}』！」`);
+      if (spell === '只把衣服溶解的魔法') {
+        triggerSparkle();
+        saveAndRender('學會了「只把衣服溶解的魔法」！費倫：『芙莉蓮大人，這是什麼變態藥水啊……』');
+      } else {
+        saveAndRender(`「學會了『${spell}』！」`);
+      }
     } else if (type === 'mimic') {
       if (Math.random() < 0.75) {
         state.mode = 'mimic';
@@ -300,10 +510,16 @@
         state.mood += 25;
         saveAndRender('「你看，真的是稀有魔導書！1% 的機率被我抽到了！」');
       }
+    } else if (type === 'dissolve') {
+      state.mode = 'normal';
+      state.mood += 15;
+      triggerSparkle();
+      saveAndRender('芙莉蓮拿出了「只把衣服溶解的魔法」藥水……費倫：『快收起來啦！要是送給修塔爾克怎麼辦！』');
     }
   }
 
-  saveAndRender();
+  travelTo(state.map);
+  gameLoop();
 </script>
 </body>
 </html>
