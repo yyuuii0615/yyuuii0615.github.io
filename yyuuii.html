@@ -51,6 +51,17 @@
       border-color: #fff;
       font-weight: bold;
     }
+    .map-btn.debug-btn {
+      background: #450a0a;
+      border-color: #f87171;
+      color: #fecaca;
+      font-size: 12px;
+    }
+    .map-btn.debug-btn.active {
+      background: #ef4444;
+      color: #fff;
+      border-color: #fff;
+    }
 
     .screen {
       background-color: #3d4859;
@@ -89,6 +100,26 @@
       z-index: 10;
     }
 
+    /* 除錯用：紅色半透明禁行區框 */
+    #debugLayer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 3;
+      display: none;
+    }
+    #debugLayer.show { display: block; }
+    .debug-box {
+      position: absolute;
+      background: rgba(239, 68, 68, 0.35);
+      border: 2px dashed #f87171;
+      color: #fff;
+      font-size: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
     /* 切換場景的旅途過場動畫遮罩 */
     #transitionOverlay {
       position: absolute;
@@ -109,4 +140,829 @@
     }
     .travel-stage {
       width: 240px;
-      height
+      height: 84px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-end;
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+    #travelCanvas {
+      image-rendering: pixelated;
+      width: 56px;
+      height: 56px;
+      margin-bottom: 6px;
+      z-index: 2;
+    }
+    .travel-bounce {
+      animation: travelBob 0.35s infinite alternate ease-in-out;
+    }
+    @keyframes travelBob {
+      from { transform: translateY(0); }
+      to { transform: translateY(-5px); }
+    }
+    .travel-road {
+      width: 200%;
+      height: 8px;
+      background: repeating-linear-gradient(
+        90deg,
+        #94a3b8 0px,
+        #94a3b8 14px,
+        transparent 14px,
+        transparent 28px
+      );
+      animation: roadScroll 0.5s linear infinite;
+    }
+    @keyframes roadScroll {
+      from { transform: translateX(0); }
+      to { transform: translateX(-28px); }
+    }
+    .travel-text {
+      font-size: 14px;
+      color: #a7d8de;
+      letter-spacing: 1px;
+    }
+    .travel-progress {
+      width: 160px;
+      height: 8px;
+      border: 2px solid #94a3b8;
+      margin-top: 8px;
+      background: #0f172a;
+      overflow: hidden;
+    }
+    .travel-bar {
+      height: 100%;
+      width: 0%;
+      background: #ffe08a;
+      transition: width 1s linear;
+    }
+
+    .shadow {
+      position: absolute;
+      bottom: 2px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 26px;
+      height: 8px;
+      background: rgba(0, 0, 0, 0.35);
+      border-radius: 50%;
+    }
+
+    #chestWrap {
+      position: absolute;
+      width: 40px;
+      height: 40px;
+      z-index: 4;
+      cursor: pointer;
+      transition: transform 0.15s;
+    }
+    #chestWrap:hover { transform: scale(1.1); }
+    #chestCanvas {
+      image-rendering: pixelated;
+      width: 40px;
+      height: 40px;
+      position: relative;
+      animation: chestPulse 2s infinite ease-in-out;
+    }
+    @keyframes chestPulse {
+      0%, 100% { filter: drop-shadow(0 0 2px #fde047); }
+      50% { filter: drop-shadow(0 0 8px #facc15); }
+    }
+
+    #frierenWrap {
+      position: absolute;
+      width: 48px;
+      height: 48px;
+      left: 280px;
+      top: 160px;
+      pointer-events: none;
+      z-index: 5;
+    }
+    #frierenCanvas {
+      image-rendering: pixelated;
+      width: 48px;
+      height: 48px;
+      position: relative;
+      transform-origin: bottom center;
+    }
+
+    .sparkle { animation: sparkle 0.6s ease; }
+    @keyframes sparkle {
+      0%, 100% { filter: brightness(1); }
+      25%, 75% { filter: brightness(2.2) hue-rotate(180deg); }
+      50% { filter: brightness(1.5) drop-shadow(0 0 8px #f472b6); }
+    }
+
+    .dialogue {
+      background: #1e222b;
+      border: 2px solid #8fa1b8;
+      padding: 10px;
+      min-height: 54px;
+      font-size: 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 12px;
+      line-height: 1.4;
+    }
+    .stats {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-bottom: 14px;
+      text-align: left;
+      font-size: 13px;
+    }
+    .stat-bar {
+      background: #1e222b;
+      height: 12px;
+      border: 2px solid #596780;
+      margin-top: 2px;
+    }
+    .fill { height: 100%; transition: width 0.3s; }
+    .fill.hunger { background: #ff9f68; }
+    .fill.energy { background: #7dd3fc; }
+    .fill.mood { background: #f472b6; }
+    .fill.exp { background: #a3e635; }
+
+    .actions {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    button.act-btn {
+      background: #475569;
+      color: #fff;
+      border: 3px solid #cbd5e1;
+      padding: 9px 4px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    button.act-btn:hover { background: #5a6b82; }
+    button.act-btn:active { transform: translateY(2px); }
+    button.act-btn.potion {
+      background: #6b21a8;
+      border-color: #e9d5ff;
+    }
+    button.act-btn.potion:hover { background: #7e22ce; }
+    @media (max-width: 520px) {
+      .actions { grid-template-columns: repeat(2, 1fr); }
+    }
+  </style>
+</head>
+<body>
+
+<div class="game-box">
+  <h1>像素芙莉蓮</h1>
+  <div class="level-badge" id="levelText">Lv.1 散步中的精靈</div>
+
+  <div class="map-nav">
+    <button class="map-btn active" id="btn-village" onclick="travelTo('village')">村莊草地</button>
+    <button class="map-btn" id="btn-cave" onclick="travelTo('cave')">晶瑩洞穴</button>
+    <button class="map-btn" id="btn-church" onclick="travelTo('church')">教堂村莊</button>
+    <button class="map-btn" id="btn-ruins" onclick="travelTo('ruins')">古老遺跡</button>
+    <button class="map-btn debug-btn" id="btn-debug" onclick="toggleDebug()">顯示禁行區</button>
+  </div>
+
+  <div class="screen" id="gameScreen">
+    <div class="hint">點擊寶箱或地面移動 / 按 WASD</div>
+    <div class="loc-tag" id="locTag">村莊草地</div>
+
+    <!-- 除錯顯示層（用來檢查水面禁行區） -->
+    <div id="debugLayer"></div>
+
+    <!-- 場景切換旅途動畫 -->
+    <div id="transitionOverlay">
+      <div class="travel-stage">
+        <canvas id="travelCanvas" class="travel-bounce" width="16" height="16"></canvas>
+        <div class="travel-road"></div>
+      </div>
+      <div class="travel-text" id="travelText">前往 晶瑩洞穴 中...</div>
+      <div class="travel-progress"><div class="travel-bar" id="travelBar"></div></div>
+    </div>
+
+    <!-- 場景內的寶箱怪 -->
+    <div id="chestWrap" title="點擊讓芙莉蓮走過去開寶箱">
+      <div class="shadow"></div>
+      <canvas id="chestCanvas" width="16" height="16"></canvas>
+    </div>
+
+    <!-- 芙莉蓮 -->
+    <div id="frierenWrap">
+      <div class="shadow"></div>
+      <canvas id="frierenCanvas" width="16" height="16"></canvas>
+    </div>
+  </div>
+
+  <div class="dialogue" id="dialogue">「……那邊有個發光的寶箱，去看看好了。」</div>
+
+  <div class="stats">
+    <div>飽足度 <span id="hungerVal">70</span>%<div class="stat-bar"><div class="fill hunger" id="hungerBar"></div></div></div>
+    <div>活力 <span id="energyVal">70</span>%<div class="stat-bar"><div class="fill energy" id="energyBar"></div></div></div>
+    <div>心情 <span id="moodVal">70</span>%<div class="stat-bar"><div class="fill mood" id="moodBar"></div></div></div>
+    <div>魔法經驗 <span id="expVal">0</span>%<div class="stat-bar"><div class="fill exp" id="expBar"></div></div></div>
+  </div>
+
+  <div class="actions">
+    <button class="act-btn" onclick="doAction('feed')">餵漢堡排</button>
+    <button class="act-btn" onclick="doAction('sleep')">睡午覺</button>
+    <button class="act-btn" onclick="doAction('read')">讀魔法書</button>
+    <button class="act-btn potion" onclick="doAction('dissolve')">溶解衣服魔法</button>
+  </div>
+</div>
+
+<script>
+  const maps = {
+    village: {
+      name: '村莊草地',
+      bg: 'map.png',
+      quote: '「……這片草地很安靜，咦，那邊怎麼有個寶箱？」',
+      chestPos: { rx: 0.30, ry: 0.56 },
+      blocked: [
+        { x: 0.72, y: 0.00, w: 0.28, h: 0.45 }, // 右上河流與瀑布
+        { x: 0.48, y: 0.68, w: 0.16, h: 0.32 }  // 下方溪流
+      ]
+    },
+    cave: {
+      name: '晶瑩洞穴',
+      bg: 'cave.png',
+      quote: '「這裡的魔力結晶好漂亮，深處果然藏著寶箱呢。」',
+      chestPos: { rx: 0.22, ry: 0.62 },
+      blocked: [
+        { x: 0.38, y: 0.58, w: 0.30, h: 0.28 }, // 中央地下湖
+        { x: 0.68, y: 0.30, w: 0.22, h: 0.28 }  // 右側水池
+      ]
+    },
+    church: {
+      name: '教堂村莊',
+      bg: 'church.png',
+      quote: '「……辛梅爾那時候，也是在這裡的蒼月草花海旁邊呢。」',
+      chestPos: { rx: 0.52, ry: 0.66 },
+      blocked: [
+        { x: 0.70, y: 0.58, w: 0.30, h: 0.42 }  // 右下溪流
+      ]
+    },
+    ruins: {
+      name: '古老遺跡',
+      bg: 'ruins.png',
+      quote: '「……石門後面那個寶箱，一定不是寶箱怪吧？（眼神發亮）」',
+      chestPos: { rx: 0.54, ry: 0.36 },
+      blocked: [
+        { x: 0.00, y: 0.58, w: 0.26, h: 0.42 }  // 左下角小溪
+      ]
+    }
+  };
+
+  const defaultState = { hunger: 70, energy: 70, mood: 70, exp: 0, level: 1, mode: 'normal', map: 'village' };
+  let state = JSON.parse(localStorage.getItem('frieren_save')) || defaultState;
+  if (!maps[state.map]) state.map = 'village';
+
+  const spells = [
+    "讓葡萄變酸的魔法",
+    "把衣服洗得更乾淨的魔法",
+    "讓熱茶保持溫熱的魔法",
+    "變出花田的魔法",
+    "把銅像擦亮亮的魔法",
+    "只把衣服溶解的魔法"
+  ];
+
+  const palette = {
+    '.': null,
+    'W': '#e6eef2', 'S': '#f7dcc8', 'G': '#4ec9a0',
+    'B': '#1f2937', 'L': '#fefefe', 'Y': '#e0b84c',
+    'R': '#d94848', 'M': '#7c4d2b', 'D': '#4a2e19'
+  };
+
+  const sprites = {
+    normal: [
+      "....WWWWWWWW....",
+      "...WWWWWWWWWW...",
+      "..WWWWWWWWWWWW..",
+      ".WW.WWSSSSWW.WW.",
+      ".WW.WWSGWSGW.WW.",
+      ".WW.WWSSSSWW.WW.",
+      ".WW..WWSSWW..WW.",
+      ".WW..YLLLLLY.WW.",
+      "....LLLLLLLL....",
+      "...LLLLYYYYLL...",
+      "...LLLLLLLLLL...",
+      "....LLLLLLLL....",
+      "....LLLLLLLL....",
+      ".....LL..LL.....",
+      ".....BB..BB.....",
+      "................"
+    ],
+    walk1: [
+      "....WWWWWWWW....",
+      "...WWWWWWWWWW...",
+      "..WWWWWWWWWWWW..",
+      ".WW..WSSSSSWW...",
+      ".WW..WSSSGWSW...",
+      ".WW..WSSSSSWW...",
+      ".WW...YLLLLLY...",
+      ".....LLLLLLLL...",
+      "....LLLLYYYYLL..",
+      "....LLLLLLLLLL..",
+      ".....LLLLLLLL...",
+      ".....LLLLLLLL...",
+      "....LL....LL....",
+      "...BB......BB...",
+      "................",
+      "................"
+    ],
+    walk2: [
+      "....WWWWWWWW....",
+      "...WWWWWWWWWW...",
+      "..WWWWWWWWWWWW..",
+      ".WW..WSSSSSWW...",
+      ".WW..WSSSGWSW...",
+      ".WW..WSSSSSWW...",
+      ".WW...YLLLLLY...",
+      ".....LLLLLLLL...",
+      "....LLLLYYYYLL..",
+      "....LLLLLLLLLL..",
+      ".....LLLLLLLL...",
+      ".....LLLLLLLL...",
+      "......LL.LL.....",
+      "......BB.BB.....",
+      "................",
+      "................"
+    ],
+    sleep: [
+      "................",
+      "................",
+      "....WWWWWWWW....",
+      "...WWWWWWWWWW...",
+      "..WWWWWWWWWWWW..",
+      ".WW.WWSSSSWW.WW.",
+      ".WW.WWBBBBWW.WW.",
+      ".WW.WWSSSSWW.WW.",
+      ".WW..WWSSWW..WW.",
+      "...LLLLLLLLLL...",
+      "..LLLLYYYYLLLL..",
+      "..LLLLLLLLLLLL..",
+      "..LLLLLLLLLLLL..",
+      "...BBBBBBBBBB...",
+      "................",
+      "................"
+    ],
+    mimic: [
+      "................",
+      "..MMMMMMMMMMMM..",
+      ".MYYYYYYYYYYYYM.",
+      ".MBBBBBBBBBBBBM.",
+      ".MBWWWWWWWWWWBM.",
+      ".MBRRRRRRRRRRBM.",
+      ".MBBBBBBBBBBBBM.",
+      ".MYYYYYYYYYYYYM.",
+      "..MMMMLLLLMMMM..",
+      "..MMMMLLLLMMMM..",
+      "..MMMMMLLMMMMM..",
+      "......BBBB......",
+      ".....BB..BB.....",
+      "................",
+      "................",
+      "................"
+    ],
+    chest: [
+      "................",
+      "................",
+      "................",
+      "..MMMMMMMMMMMM..",
+      ".MYYYYYYYYYYYYM.",
+      ".MMMMMMMMMMMMMM.",
+      ".MDMDMDMDMDMDMD.",
+      ".YYYYYYBBYYYYYY.",
+      ".MYYYYYBBYYYYYM.",
+      ".MMMMMMMMMMMMMM.",
+      ".MDDDDDDDDDDDDM.",
+      ".MYYYYYYYYYYYYM.",
+      "..BBBBBBBBBBBB..",
+      "................",
+      "................",
+      "................"
+    ]
+  };
+
+  const screen = document.getElementById('gameScreen');
+  const wrap = document.getElementById('frierenWrap');
+  const canvas = document.getElementById('frierenCanvas');
+  const ctx = canvas.getContext('2d');
+
+  const chestWrap = document.getElementById('chestWrap');
+  const chestCanvas = document.getElementById('chestCanvas');
+  const chestCtx = chestCanvas.getContext('2d');
+
+  const overlay = document.getElementById('transitionOverlay');
+  const travelCanvas = document.getElementById('travelCanvas');
+  const travelCtx = travelCanvas.getContext('2d');
+  const travelText = document.getElementById('travelText');
+  const travelBar = document.getElementById('travelBar');
+
+  const debugLayer = document.getElementById('debugLayer');
+  let debugOn = false;
+
+  let posX = 280, posY = 160;
+  let targetX = 280, targetY = 160;
+  let facing = 1;
+  let walkTick = 0;
+
+  let chestActive = true;
+  let chestX = 400, chestY = 180;
+  let chestCooldown = null;
+
+  let isTraveling = false;
+  let travelAnimTimer = null;
+
+  function drawGrid(targetCtx, mode) {
+    targetCtx.clearRect(0, 0, 16, 16);
+    const grid = sprites[mode] || sprites.normal;
+    grid.forEach((row, y) => {
+      [...row].forEach((ch, x) => {
+        if (palette[ch]) {
+          targetCtx.fillStyle = palette[ch];
+          targetCtx.fillRect(x, y, 1, 1);
+        }
+      });
+    });
+  }
+
+  // 檢查某個座標（以角色腳底為準）是否踩在禁行區裡
+  function isBlocked(px, py, mapId = state.map) {
+    const m = maps[mapId];
+    if (!m || !m.blocked || m.blocked.length === 0) return false;
+    const w = screen.clientWidth || 640;
+    const h = screen.clientHeight || 360;
+    const rx = (px + 24) / w;
+    const ry = (py + 44) / h;
+    return m.blocked.some(b =>
+      rx >= b.x && rx <= b.x + b.w &&
+      ry >= b.y && ry <= b.y + b.h
+    );
+  }
+
+  // 繪製除錯用的紅色禁行區框
+  function renderDebugBoxes() {
+    debugLayer.innerHTML = '';
+    const m = maps[state.map];
+    if (!m.blocked) return;
+    m.blocked.forEach((b, i) => {
+      const div = document.createElement('div');
+      div.className = 'debug-box';
+      div.style.left = `${b.x * 100}%`;
+      div.style.top = `${b.y * 100}%`;
+      div.style.width = `${b.w * 100}%`;
+      div.style.height = `${b.h * 100}%`;
+      div.textContent = `水區${i + 1}`;
+      debugLayer.appendChild(div);
+    });
+  }
+
+  function toggleDebug() {
+    debugOn = !debugOn;
+    debugLayer.classList.toggle('show', debugOn);
+    document.getElementById('btn-debug').classList.toggle('active', debugOn);
+    if (debugOn) {
+      renderDebugBoxes();
+      document.getElementById('dialogue').textContent = '已顯示禁行區（紅框）。點擊畫面時 Console (F12) 會印出比例座標，方便微調！';
+    }
+  }
+
+  function spawnChest(mapId, randomSpot = false) {
+    const m = maps[mapId];
+    const w = screen.clientWidth || 640;
+    const h = screen.clientHeight || 360;
+    if (randomSpot) {
+      // 最多嘗試 25 次，挑一個不在水上的位置生成寶箱
+      let found = false;
+      for (let i = 0; i < 25; i++) {
+        const tx = 40 + Math.random() * (w - 100);
+        const ty = 70 + Math.random() * (h - 130);
+        if (!isBlocked(tx, ty, mapId)) {
+          chestX = tx;
+          chestY = ty;
+          found = true;
+          break;
+        }
+      }
+      if (!found) {
+        chestX = m.chestPos.rx * w - 20;
+        chestY = m.chestPos.ry * h - 20;
+      }
+    } else {
+      chestX = m.chestPos.rx * w - 20;
+      chestY = m.chestPos.ry * h - 20;
+    }
+    chestWrap.style.left = `${chestX}px`;
+    chestWrap.style.top = `${chestY}px`;
+    chestWrap.style.display = 'block';
+    chestActive = true;
+    drawGrid(chestCtx, 'chest');
+  }
+
+  function openChest() {
+    if (!chestActive) return;
+    chestActive = false;
+    chestWrap.style.display = 'none';
+
+    if (Math.random() < 0.75) {
+      state.mode = 'mimic';
+      state.mood -= 10;
+      state.energy -= 5;
+      saveAndRender('「好黑啊！好可怕啊！快拉我出去！」（果然是寶箱怪…）');
+    } else {
+      state.mode = 'normal';
+      state.exp += 40;
+      state.mood += 25;
+      saveAndRender('「你看，真的是稀有魔導書！1% 的機率被我抽到了！」');
+    }
+
+    clearTimeout(chestCooldown);
+    chestCooldown = setTimeout(() => {
+      spawnChest(state.map, true);
+    }, 7000);
+  }
+
+  chestWrap.addEventListener('click', (e) => {
+    e.stopPropagation();
+    if (!chestActive || isTraveling) return;
+    if (state.mode === 'sleep' || state.mode === 'mimic') {
+      state.mode = 'normal';
+      drawGrid(ctx, 'normal');
+    }
+    targetX = chestX;
+    targetY = chestY;
+    document.getElementById('dialogue').textContent = '「哦！有寶箱！一定不是寶箱怪吧！」';
+  });
+
+  function applyMap(mapId) {
+    state.map = mapId;
+    state.mode = 'normal';
+    const m = maps[mapId];
+
+    screen.style.backgroundImage = `url('${m.bg}')`;
+    document.getElementById('locTag').textContent = m.name;
+
+    document.querySelectorAll('.map-btn:not(.debug-btn)').forEach(btn => btn.classList.remove('active'));
+    document.getElementById(`btn-${mapId}`).classList.add('active');
+
+    const w = screen.clientWidth || 640;
+    const h = screen.clientHeight || 360;
+    posX = (w - 48) * 0.42;
+    posY = (h - 48) * 0.65;
+    targetX = posX;
+    targetY = posY;
+
+    renderDebugBoxes();
+    spawnChest(mapId, false);
+    saveAndRender(m.quote);
+  }
+
+  function travelTo(mapId, skipAnim = false) {
+    if (!maps[mapId] || isTraveling) return;
+    if (!skipAnim && mapId === state.map) return;
+
+    if (skipAnim) {
+      applyMap(mapId);
+      return;
+    }
+
+    isTraveling = true;
+    const m = maps[mapId];
+    travelText.textContent = `前往 ${m.name} 中...`;
+
+    travelBar.style.transition = 'none';
+    travelBar.style.width = '0%';
+    void travelBar.offsetWidth;
+    travelBar.style.transition = 'width 1s linear';
+
+    let frame = 0;
+    drawGrid(travelCtx, 'walk1');
+    clearInterval(travelAnimTimer);
+    travelAnimTimer = setInterval(() => {
+      frame = 1 - frame;
+      drawGrid(travelCtx, frame === 0 ? 'walk1' : 'walk2');
+    }, 180);
+
+    overlay.classList.add('show');
+    requestAnimationFrame(() => {
+      travelBar.style.width = '100%';
+    });
+
+    setTimeout(() => {
+      applyMap(mapId);
+    }, 650);
+
+    setTimeout(() => {
+      overlay.classList.remove('show');
+      clearInterval(travelAnimTimer);
+      isTraveling = false;
+    }, 1250);
+  }
+
+  screen.addEventListener('click', (e) => {
+    if (isTraveling) return;
+    const rect = screen.getBoundingClientRect();
+    const clickX = e.clientX - rect.left;
+    const clickY = e.clientY - rect.top;
+
+    // 除錯模式開啟時，印出點擊位置的比例座標（方便微調水面框）
+    if (debugOn) {
+      console.log(`[${state.map}] x: ${(clickX / screen.clientWidth).toFixed(2)}, y: ${(clickY / screen.clientHeight).toFixed(2)}`);
+    }
+
+    const maxW = screen.clientWidth - 48;
+    const maxH = screen.clientHeight - 48;
+    const nx = Math.max(0, Math.min(maxW, clickX - 24));
+    const ny = Math.max(0, Math.min(maxH, clickY - 40));
+
+    // 如果點到水裡，就不移動並提示
+    if (isBlocked(nx, ny)) {
+      document.getElementById('dialogue').textContent = '「那裡是水耶，我不想弄濕袍子……」';
+      return;
+    }
+
+    targetX = nx;
+    targetY = ny;
+    if (state.mode === 'sleep' || state.mode === 'mimic') {
+      state.mode = 'normal';
+      drawGrid(ctx, 'normal');
+    }
+  });
+
+  const keys = {};
+  window.addEventListener('keydown', (e) => { keys[e.key] = true; });
+  window.addEventListener('keyup', (e) => { keys[e.key] = false; });
+
+  setInterval(() => {
+    if (isTraveling) return;
+    const dist = Math.hypot(targetX - posX, targetY - posY);
+    if (state.mode === 'normal' && dist < 3) {
+      if (chestActive && Math.random() < 0.7) {
+        targetX = chestX;
+        targetY = chestY;
+        document.getElementById('dialogue').textContent = '「……那邊的寶箱，感覺有稀有魔導書呢。」';
+      } else if (Math.random() < 0.55) {
+        const maxW = screen.clientWidth - 48;
+        const maxH = screen.clientHeight - 48;
+        for (let i = 0; i < 15; i++) {
+          const rx = Math.random() * maxW;
+          const ry = 30 + Math.random() * (maxH - 30);
+          if (!isBlocked(rx, ry)) {
+            targetX = rx;
+            targetY = ry;
+            break;
+          }
+        }
+      }
+    }
+  }, 4000);
+
+  function gameLoop() {
+    if (!isTraveling) {
+      const maxW = screen.clientWidth - 48;
+      const maxH = screen.clientHeight - 48;
+      let dxKey = 0, dyKey = 0;
+
+      if (keys['ArrowLeft'] || keys['a'] || keys['A']) dxKey -= 1;
+      if (keys['ArrowRight'] || keys['d'] || keys['D']) dxKey += 1;
+      if (keys['ArrowUp'] || keys['w'] || keys['W']) dyKey -= 1;
+      if (keys['ArrowDown'] || keys['s'] || keys['S']) dyKey += 1;
+
+      if (dxKey !== 0 || dyKey !== 0) {
+        targetX = Math.max(0, Math.min(maxW, posX + dxKey * 12));
+        targetY = Math.max(0, Math.min(maxH, posY + dyKey * 12));
+        if (state.mode === 'sleep' || state.mode === 'mimic') {
+          state.mode = 'normal';
+          drawGrid(ctx, 'normal');
+        }
+      }
+
+      const dx = targetX - posX;
+      const dy = targetY - posY;
+      const dist = Math.hypot(dx, dy);
+      let isMoving = false;
+
+      if (dist > 2 && state.mode !== 'sleep' && state.mode !== 'mimic') {
+        const speed = 2.2;
+        const nextX = posX + (dx / dist) * Math.min(speed, dist);
+        const nextY = posY + (dy / dist) * Math.min(speed, dist);
+
+        // 分開檢查 X 與 Y，遇到水邊可以順暢滑行
+        const canX = !isBlocked(nextX, posY);
+        const canY = !isBlocked(posX, nextY);
+
+        if (canX) posX = nextX;
+        if (canY) posY = nextY;
+
+        if (!canX && !canY) {
+          targetX = posX;
+          targetY = posY;
+        } else {
+          if (Math.abs(dx) > 0.5) facing = dx > 0 ? 1 : -1;
+          isMoving = true;
+          walkTick += 0.25;
+        }
+      } else {
+        walkTick = 0;
+      }
+
+      if (chestActive && state.mode === 'normal') {
+        const distToChest = Math.hypot((posX + 24) - (chestX + 20), (posY + 24) - (chestY + 20));
+        if (distToChest < 28) {
+          openChest();
+        }
+      }
+
+      const bob = isMoving ? Math.abs(Math.sin(walkTick)) * -5 : 0;
+      wrap.style.left = `${posX}px`;
+      wrap.style.top = `${posY}px`;
+      canvas.style.transform = `translateY(${bob}px) scaleX(${facing})`;
+    }
+
+    requestAnimationFrame(gameLoop);
+  }
+
+  function clamp(val) { return Math.max(0, Math.min(100, val)); }
+
+  function saveAndRender(msg) {
+    state.hunger = clamp(state.hunger);
+    state.energy = clamp(state.energy);
+    state.mood = clamp(state.mood);
+
+    if (state.exp >= 100) {
+      state.level += 1;
+      state.exp -= 100;
+      msg = `升級了！現在是 Lv.${state.level} 魔法使。`;
+    }
+
+    localStorage.setItem('frieren_save', JSON.stringify(state));
+
+    document.getElementById('hungerVal').textContent = state.hunger;
+    document.getElementById('energyVal').textContent = state.energy;
+    document.getElementById('moodVal').textContent = state.mood;
+    document.getElementById('expVal').textContent = state.exp;
+
+    document.getElementById('hungerBar').style.width = state.hunger + '%';
+    document.getElementById('energyBar').style.width = state.energy + '%';
+    document.getElementById('moodBar').style.width = state.mood + '%';
+    document.getElementById('expBar').style.width = state.exp + '%';
+
+    document.getElementById('levelText').textContent =
+      `Lv.${state.level} ${state.level >= 5 ? '千年的大魔法使' : '散步中的精靈'}`;
+
+    if (msg) document.getElementById('dialogue').textContent = msg;
+    drawGrid(ctx, state.mode);
+  }
+
+  function triggerSparkle() {
+    canvas.classList.remove('sparkle');
+    void canvas.offsetWidth;
+    canvas.classList.add('sparkle');
+  }
+
+  function doAction(type) {
+    if (isTraveling) return;
+    if (type === 'feed') {
+      state.mode = 'normal';
+      state.hunger += 20;
+      state.mood += 10;
+      saveAndRender('「這個漢堡排，比想像中還好吃呢。」');
+    } else if (type === 'sleep') {
+      state.mode = 'sleep';
+      targetX = posX;
+      targetY = posY;
+      state.energy += 25;
+      state.hunger -= 5;
+      saveAndRender('「再睡五分鐘……（呼嚕）」');
+    } else if (type === 'read') {
+      state.mode = 'normal';
+      if (state.energy < 15) {
+        saveAndRender('「好睏，看不下去魔導書了……」');
+        return;
+      }
+      state.energy -= 10;
+      state.exp += 25;
+      state.mood += 15;
+      const spell = spells[Math.floor(Math.random() * spells.length)];
+      if (spell === '只把衣服溶解的魔法') {
+        triggerSparkle();
+        saveAndRender('學會了「只把衣服溶解的魔法」！費倫：『芙莉蓮大人，這是什麼變態藥水啊……』');
+      } else {
+        saveAndRender(`「學會了『${spell}』！」`);
+      }
+    } else if (type === 'dissolve') {
+      state.mode = 'normal';
+      state.mood += 15;
+      triggerSparkle();
+      saveAndRender('芙莉蓮拿出了「只把衣服溶解的魔法」藥水……費倫：『快收起來啦！要是送給修塔爾克怎麼辦！』');
+    }
+  }
+
+  travelTo(state.map, true);
+  gameLoop();
+</script>
+</body>
+</html>
