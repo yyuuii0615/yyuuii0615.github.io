@@ -88,7 +88,6 @@
       cursor: pointer;
     }
 
-    /* 日夜光影遮罩層 */
     #dayNightOverlay {
       position: absolute;
       inset: 0;
@@ -97,7 +96,6 @@
       transition: background 1.5s ease;
     }
 
-    /* 雨天陰暗濾鏡層 */
     #rainTintOverlay {
       position: absolute;
       inset: 0;
@@ -110,7 +108,6 @@
       background: rgba(15, 23, 42, 0.28);
     }
 
-    /* 雨絲與水花特效層 */
     #rainCanvas {
       position: absolute;
       inset: 0;
@@ -120,7 +117,6 @@
       z-index: 9;
     }
 
-    /* 夜晚螢火蟲粒子 */
     .firefly {
       position: absolute;
       width: 4px;
@@ -167,7 +163,6 @@
       z-index: 10;
     }
 
-    /* 除錯用：紅色半透明禁行區框 */
     #debugLayer {
       position: absolute;
       inset: 0;
@@ -187,7 +182,6 @@
       justify-content: center;
     }
 
-    /* 切換場景的旅途過場動畫遮罩 */
     #transitionOverlay {
       position: absolute;
       inset: 0;
@@ -277,7 +271,6 @@
       border-radius: 50%;
     }
 
-    /* 寶箱 */
     #chestWrap {
       position: absolute;
       width: 40px;
@@ -299,7 +292,6 @@
       50% { filter: drop-shadow(0 0 8px #facc15); }
     }
 
-    /* NPC 容器（費倫 / 修塔爾克） */
     .npc-wrap {
       position: absolute;
       width: 96px;
@@ -333,7 +325,6 @@
       position: relative;
       transform-origin: bottom center;
     }
-    /* 費倫悠閒呼吸微動 */
     .fern-idle {
       animation: fernBreath 1.6s infinite alternate ease-in-out;
     }
@@ -341,7 +332,6 @@
       from { transform: translateY(0); }
       to { transform: translateY(-2px); }
     }
-    /* 修塔爾克揮斧修練動作 */
     .stark-train {
       animation: starkSwing 1.1s infinite ease-in-out;
     }
@@ -352,7 +342,6 @@
       75% { transform: rotate(0deg) translateY(0); }
     }
 
-    /* 像素風芙莉蓮角色容器 */
     #frierenWrap {
       position: absolute;
       width: 96px;
@@ -417,13 +406,14 @@
       margin-top: 2px;
     }
     .fill { height: 100%; transition: width 0.3s; }
+    .fill.hunger { background: #ff9f68; }
+    .fill.energy { background: #7dd3fc; }
+    .fill.mood { background: #f472b6; }
+    .fill.exp { background: #a3e635; }
+
+    .actions {
+      display: grid;
 請謹慎使用程式碼。
-.fill.hunger { background: #ff9f68; }
-.fill.energy { background: #7dd3fc; }
-.fill.mood { background: #f472b6; }
-.fill.exp { background: #a3e635; }
-.actions {
-display: grid;
 grid-template-columns: repeat(4, 1fr);
 gap: 6px;
 }
@@ -572,23 +562,21 @@ const spells = [
 "把銅像擦亮亮的魔法",
 "能看透衣服的魔法"
 ];
-// 共用角色調色盤
 const charPalette = {
 '.': null,
-'O': '#1e293b', // 外框
-'W': '#f8fafc', // 白色衣物/銀白髮
-'S': '#cbd5e1', // 銀髮陰影
-'F': '#fde6d8', // 膚色
-'E': '#10b981', // 綠眼
-'G': '#eab308', // 金色飾邊
-'R': '#dc2626', // 紅色法杖/修塔爾克紅髮紅衣
-'T': '#78350f', // 木頭法杖/長靴
-'K': '#1f2937', // 黑色大衣/褲襪/黑髮
-'P': '#9333ea', // 費倫紫髮與紫眼
-'L': '#c084fc', // 費倫紫髮亮部
-'A': '#94a3b8'  // 修塔爾克鐵斧刃
+'O': '#1e293b',
+'W': '#f8fafc',
+'S': '#cbd5e1',
+'F': '#fde6d8',
+'E': '#10b981',
+'G': '#eab308',
+'R': '#dc2626',
+'T': '#78350f',
+'K': '#1f2937',
+'P': '#9333ea',
+'L': '#c084fc',
+'A': '#94a3b8'
 };
-// 24x24 芙莉蓮
 const frierenSprite = [
 "....................RO..",
 ".......OOOO........RGRO.",
@@ -615,7 +603,6 @@ const frierenSprite = [
 ".....OOT..TOO...........",
 "........................"
 ];
-// 24x24 費倫（紫長髮、蝴蝶結髮飾、黑大衣白長袍、法杖）
 const fernSprite = [
 "..OO....................",
 ".OPO......OOOO..........",
@@ -642,7 +629,6 @@ const fernSprite = [
 ".........OOTTOO.........",
 "........................"
 ];
-// 24x24 修塔爾克（紅黑雙色髮、紅白戰士裝、雙手戰斧）
 const starkSprite = [
 "...................OOO..",
 ".......OOOO.......OAAAO.",
@@ -721,12 +707,10 @@ let chestActive = true;
 let chestX = 400, chestY = 180;
 let chestCooldown = null;
 let isTraveling = false;
-// 追蹤目前要走過去對話的 NPC
 let pendingTalkNpc = null;
 let npcPos = { fern: { x: 0, y: 0 }, stark: { x: 0, y: 0 } };
 let fernTalkIdx = 0;
 let starkTalkIdx = 0;
-// 繪製任意像素角色
 function drawPixelChar(ctx, spriteArr) {
 ctx.clearRect(0, 0, 24, 24);
 spriteArr.forEach((row, y) => {
@@ -738,7 +722,6 @@ ctx.fillRect(x, y, 1, 1);
 });
 });
 }
-// NPC 對話腳本觸發
 function triggerNpcDialogue(npcId) {
 if (npcId === 'fern') {
 facing = npcPos.fern.x >= posX ? 1 : -1;
@@ -785,7 +768,6 @@ starkTalkIdx++;
 saveAndRender(line);
 }
 }
-// 點擊費倫或修塔爾克：走過去並開啟對話
 fernWrap.addEventListener('click', (e) => {
 e.stopPropagation();
 if (isTraveling || state.map !== 'village') return;
@@ -802,7 +784,6 @@ targetX = Math.max(0, npcPos.stark.x - 56);
 targetY = npcPos.stark.y;
 document.getElementById('dialogue').textContent = '「修塔爾克，修練得怎麼樣了？」';
 });
-// 雨滴與水花陣列
 const raindrops = Array.from({ length: 95 }, () => ({
 x: Math.random() * 640,
 y: Math.random() * 360,
@@ -1156,7 +1137,6 @@ walkTick += 0.25;
 }
 } else {
 walkTick = 0;
-// 走到夥伴身邊時自動觸發對話
 if (pendingTalkNpc) {
 const talkTarget = pendingTalkNpc;
 pendingTalkNpc = null;
@@ -1254,7 +1234,6 @@ triggerSparkle();
 saveAndRender('「這可是傳說中的大魔法使伏拉梅留下的貴重魔法呢。（得意）」');
 }
 }
-// 初始化繪製所有角色與場景
 initFireflies();
 drawPixelChar(frierenCtx, frierenSprite);
 drawPixelChar(travelCtx, frierenSprite);
