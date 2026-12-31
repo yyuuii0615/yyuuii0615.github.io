@@ -12,7 +12,7 @@
   h1 { font-size: 22px; margin: 0 0 4px; color: #a7d8de; }
   .lv { font-size: 13px; color: #ffe08a; margin-bottom: 8px; }
   .nav, .acts { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-bottom: 10px; }
-  .btn { background: #334155; color: #e2e8f0; border: 2px solid #94a3b8; padding: 5px 9px; font-size: 12px; cursor: pointer; }
+  .btn { background: #334155; color: #e2e8f0; border: 2px solid #94a3b8; padding: 5px 9px; font-size: 12px; cursor: pointer; user-select: none; }
   .btn.on { background: #a7d8de; color: #1e222b; border-color: #fff; font-weight: bold; }
   .btn.t { background: #1e3a8a; border-color: #93c5fd; }
   .btn.w { background: #0f766e; border-color: #5eead4; }
@@ -22,8 +22,8 @@
   #rainC { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9; }
   .tag { position: absolute; top: 8px; right: 10px; font-size: 12px; background: rgba(0,0,0,0.65); color: #ffe08a; padding: 3px 8px; border: 1px solid #ffe08a; z-index: 10; pointer-events: none; }
   .hint { position: absolute; top: 8px; left: 10px; font-size: 11px; background: rgba(0,0,0,0.6); padding: 3px 7px; z-index: 10; pointer-events: none; }
-  .ent { position: absolute; width: 96px; height: 96px; z-index: 5; transform-origin: bottom center; }
-  .ent canvas { width: 96px; height: 96px; image-rendering: pixelated; }
+  .ent { position: absolute; width: 84px; height: 84px; z-index: 5; transform-origin: bottom center; }
+  .ent canvas { width: 84px; height: 84px; image-rendering: pixelated; }
   .npc { cursor: pointer; z-index: 4; display: none; }
   .ntag { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); background: rgba(15,23,42,0.85); color: #fff; border: 1px solid #94a3b8; font-size: 10px; padding: 1px 6px; white-space: nowrap; }
   .swing { animation: sw 1.1s infinite ease-in-out; transform-origin: bottom center; }
@@ -31,8 +31,8 @@
   .sleep { transform: rotate(-90deg) translateX(-14px); filter: brightness(0.85); }
   .mimic { filter: sepia(0.6) hue-rotate(-30deg); animation: shk 0.2s infinite; }
   @keyframes shk { 0%,100%{transform:translateX(-2px)} 50%{transform:translateX(2px)} }
-  #chest { position: absolute; width: 40px; height: 40px; z-index: 4; cursor: pointer; }
-  #chest canvas { width: 40px; height: 40px; image-rendering: pixelated; }
+  #chest { position: absolute; width: 38px; height: 38px; z-index: 4; cursor: pointer; }
+  #chest canvas { width: 38px; height: 38px; image-rendering: pixelated; }
   .dlg { background: #1e222b; border: 2px solid #8fa1b8; padding: 10px; min-height: 50px; font-size: 14px; display: flex; align-items: center; justify-content: center; margin-bottom: 10px; }
   .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; text-align: left; font-size: 13px; }
   .bar { background: #1e222b; height: 12px; border: 2px solid #596780; margin-top: 2px; }
@@ -63,9 +63,9 @@ const mkBtn = (txt, cls, fn) => { const b = C('div', { className: 'btn ' + cls, 
 });
 nav.append(mkBtn('切換時段', 't', () => nextTime()), mkBtn('切換天氣', 'w', () => toggleRain(true)));
 
-const frC = C('canvas', { width: 24, height: 24 }), frW = C('div', { className: 'ent' }, [frC]);
-const feC = C('canvas', { width: 24, height: 24 }), feW = C('div', { className: 'ent npc' }, [C('div', { className: 'ntag', textContent: '費倫 💬' }), feC]);
-const stC = C('canvas', { width: 24, height: 24, className: 'swing' }), stW = C('div', { className: 'ent npc' }, [C('div', { className: 'ntag', textContent: '修塔爾克（修練中）💬' }), stC]);
+const frC = C('canvas', { width: 16, height: 16 }), frW = C('div', { className: 'ent' }, [frC]);
+const feC = C('canvas', { width: 16, height: 16 }), feW = C('div', { className: 'ent npc' }, [C('div', { className: 'ntag', textContent: '費倫 💬' }), feC]);
+const stC = C('canvas', { width: 16, height: 16, className: 'swing' }), stW = C('div', { className: 'ent npc' }, [C('div', { className: 'ntag', textContent: '修塔爾克（修練中）💬' }), stC]);
 const chC = C('canvas', { width: 16, height: 16 }), chW = C('div', { id: 'chest' }, [chC]);
 
 scr.append(C('div', { className: 'hint', textContent: '點擊地面、寶箱或夥伴對話 / WASD移動' }), locTag, dnOv, rnOv, rainC, chW, feW, stW, frW);
@@ -77,10 +77,10 @@ scr.append(C('div', { className: 'hint', textContent: '點擊地面、寶箱或�
 app.append(C('h1', { textContent: '芙莉蓮養成日記' }), lvEl, nav, scr, dlg, stBox, actBox);
 
 const maps = {
-  village: { name:'村莊草地', bg:'map.png', fb:'linear-gradient(180deg,#60a5fa 42%,#4ade80 42%)', q:'「……這片草地很安靜，費倫好像也在這裡散步呢。」', sp:[.42,.5], ch:[.25,.58], npc:'fern', np:[.62,.54], blk:[[.72,0,.28,.45],[.48,.68,.16,.32]] },
-  cave: { name:'晶瑩洞穴', bg:'cave.png', fb:'linear-gradient(180deg,#1e1b4b 45%,#0f172a 45%)', q:'「這裡的魔力結晶好漂亮，深處果然藏著寶箱呢。」', sp:[.22,.38], ch:[.22,.62], blk:[[.38,.58,.3,.28],[.68,.3,.22,.28]] },
-  church: { name:'教堂村莊', bg:'church.png', fb:'linear-gradient(180deg,#7dd3fc 42%,#86efac 42%)', q:'「……辛梅爾那時候，也是在這裡的蒼月草花海旁邊呢。」', sp:[.45,.62], ch:[.52,.66], blk:[[.7,.58,.3,.42]] },
-  ruins: { name:'古老遺跡', bg:'ruins.png', fb:'linear-gradient(180deg,#475569 42%,#44403c 42%)', q:'「……前面傳來揮斧頭的聲音，是修塔爾克在修練吧。」', sp:[.45,.66], ch:[.54,.36], npc:'stark', np:[.66,.62], blk:[[0,.58,.26,.42]] }
+  village: { name:'村莊草地', bg:'map.png', fb:'linear-gradient(180deg,#60a5fa 42%,#4ade80 42%)', q:'「……這片草地很安靜，費倫好像也在這裡散步呢。」', spx:.42, spy:.5, chx:.25, chy:.58, npc:'fern', npx:.62, npy:.54, blk:[{x:.72,y:0,w:.28,h:.45},{x:.48,y:.68,w:.16,h:.32}] },
+  cave: { name:'晶瑩洞穴', bg:'cave.png', fb:'linear-gradient(180deg,#1e1b4b 45%,#0f172a 45%)', q:'「這裡的魔力結晶好漂亮，深處果然藏著寶箱呢。」', spx:.22, spy:.38, chx:.22, chy:.62, blk:[{x:.38,y:.58,w:.3,h:.28},{x:.68,y:.3,w:.22,h:.28}] },
+  church: { name:'教堂村莊', bg:'church.png', fb:'linear-gradient(180deg,#7dd3fc 42%,#86efac 42%)', q:'「……辛梅爾那時候，也是在這裡的蒼月草花海旁邊呢。」', spx:.45, spy:.62, chx:.52, chy:.66, blk:[{x:.7,y:.58,w:.3,h:.42}] },
+  ruins: { name:'古老遺跡', bg:'ruins.png', fb:'linear-gradient(180deg,#475569 42%,#44403c 42%)', q:'「……前面傳來揮斧頭的聲音，是修塔爾克在修練吧。」', spx:.45, spy:.66, chx:.54, chy:.36, npc:'stark', npx:.66, npy:.62, blk:[{x:0,y:.58,w:.26,h:.42}] }
 };
 const times = [
   { l:'🌅 清晨', ov:'rgba(254,215,170,0.2)', n:false, q:'「早安……再讓我睡五分鐘就好……」' },
@@ -91,27 +91,29 @@ const times = [
 let tIdx = 1, rain = false, st = JSON.parse(localStorage.getItem('fr_save')) || { hunger:70, energy:70, mood:70, exp:0, level:1, mode:'normal', map:'village' };
 if (!maps[st.map]) st.map = 'village';
 
-const pal = { '.':0, O:'#1e293b', W:'#f8fafc', S:'#cbd5e1', F:'#fde6d8', E:'#10b981', G:'#eab308', R:'#dc2626', T:'#78350f', K:'#1f2937', P:'#9333ea', L:'#c084fc', A:'#94a3b8', B:'#1f2937', Y:'#e0b84c', M:'#7c4d2b', D:'#4a2e19' };
-const draw = (cv, arr) => { const x = cv.getContext('2d'); x.clearRect(0,0,cv.width,cv.height); arr.forEach((r,j)=>{ for(let i=0;i<r.length;i++) if(pal[r[i]]){ x.fillStyle=pal[r[i]]; x.fillRect(i,j,1,1); } }); };
-draw(frC, ["....................RO..",".......OOOO........RGRO.","......OWWWWO.......OGRO.",".....OWWWWWWO.......TO..","....OWWWSSWWWO......TO..","...OOWFFFFFFWOO.....TO..","..OWOFFFFFFFFOWO....TO..",".OWWOFEFFFFEFOWWO...TO..",".OWWOFFF..FFFOWWO...TO..",".OWWO.OFFFFO.OWWO...TO..",".OWO..OGGGGO..OWO...TO..",".OO..OWWKKWWO..OO...TO..","....OWWWKKWWWO......TO..","...OWWWWWWWWWWO....OTO..","..OWWGGGGGGGGWWO..OFTO..","..OO.OWWWWWWO.OO..O.TO..",".....OWWWWWWO.......TO..",".....OWGGGGWO.......TO..","......OKKKKO........TO..","......OK..KO........TO..","......OT..TO........TO..","......OT..TO........OO..",".....OOT..TOO...........","........................"]);
-draw(feC, ["..OO....................",".OPO......OOOO..........","..OO.....OPPPPO.........","..TO....OPPLLPPO........","..TO...OPPPPPPPPO.......","..TO..OPPOFFFFOPPO......","..TO..OPPOFFFFOPPO......","..TO..OPOFPFFPFOPL......","..TO..OPOFFFFFFOPO......","..TO..OPPO.FF.OPPO......","..TO..OPPOOWWWOOPO......","..TO..OPOKWWWWKOPO......",".OTO..OPOKWWWWKOPO......",".OFTO.OPOKWWWWKOPO......",".O.TO.OPOKWWWWKOPO......","..TO..OPOKWWWWKOPO......","..TO..OPOKWWWWKOPO......","..TO..OPOKWWWWKOPO......","..TO..OPOKWWWWKOPO......","..TO...OO.OWWO.OO.......","..TO......OKKO..........","..OO......OTTO..........",".........OOTTOO.........","........................"]);
-請謹慎使用程式碼。
-draw(stC, ["...................OOO..",".......OOOO.......OAAAO.","......OKKKKO.....OAAAAAO",".....OKRRRRKO....OAAOAAO","....OKRRRRRRKO....OTOOO.","....ORFFFFFFRO....OTO...","....ORFEFFEFRO....OTO...","....ORFFFFFFRO....OTO...",".....OFFFFFFO.....OTO...","......OWWWWO.....OFO....",".....ORWWWWRO...OFRO....","....ORRWWWWRO..OFRRO....","...OFRRWWWWROOOFRRO.....","...OFRRWWWWWRRRRO.......","....OO.OWWWWO.OO........",".......OWWWWO...........",".......OKKKKO...........",".......OK..KO...........",".......OT..TO...........",".......OT..TO...........","......OOT..TOO..........","........................","........................","........................"]);
-draw(chC, ["................","................","................","..MMMMMMMMMMMM..",".MYYYYYYYYYYYYM.",".MMMMMMMMMMMMMM.",".MDMDMDMDMDMDMD.",".YYYYYYBBYYYYYY.",".MYYYYYBBYYYYYM.",".MMMMMMMMMMMMMM.",".MDDDDDDDDDDDDM.",".MYYYYYYYYYYYYM.","..BBBBBBBBBBBB..","................","................","................"]);
-let px = 240, py = 140, tx = 240, ty = 140, dir = 1, wt = 0, chOn = true, cx = 400, cy = 180, talk = null, nPos = { fern:[0,0], stark:[0,0] }, fIdx = 0, sIdx = 0;
+const pal = { '.':0, O:'#1e293b', W:'#f8fafc', F:'#fde6d8', E:'#10b981', G:'#eab308', R:'#dc2626', T:'#78350f', K:'#1f2937', P:'#9333ea', A:'#94a3b8', Y:'#e0b84c', M:'#7c4d2b' };
+const draw = (cv, arr) => { const x = cv.getContext('2d'); x.clearRect(0,0,16,16); arr.forEach((r,j)=>{ for(let i=0;i<16;i++) if(pal[r[i]]){ x.fillStyle=pal[r[i]]; x.fillRect(i,j,1,1); } }); };
+draw(frC, ["....OOOO....RO..","...OWWWWO..RGRO.","..OWWWWWWO..TO..",".OOWFFFFWOO.TO..",".OWOFEFEOWO.TO..",".OWOFFFFOWO.TO..",".OO.OGGO.OO.TO..","...OWKKWO..OTO..","..OWWWWWWOOFTO..",".OWGGGGGGWO.TO..","..OWWWWWWO..TO..","...OWGGWO...TO..","....OKKO....TO..","....OT.TO...OO..","...OOT.TOO......","................"]);
+draw(feC, [".OP.....OOOO....","..TO...OPPPPO...","..TO..OPPPPPPO..","..TO.OPPOFFOPPO.","..TO.OPOFPFPOPL.","..TO.OPOFFFFOPO.","..TO..PPOFFOPP..","..TO..OPOWWOPO..",".OTO.OPOKWWKOPO.",".OFTOOPOKWWKOPO.","..TO.OPOKWWKOPO.","..TO.OPOKWWKOPO.","..TO..OOOWWOOO..","..OO....OKKO....",".......OOTTOO...","................"]);
+draw(stC, ["....OOOO....OOO.","...OKKKKO..OAAAO","..OKRRRRKO.OAAAO","..ORFFFFRO..OTO.","..ORFEFERO..OTO.","...OFFFFO...OTO.","....OWWO...OFRO.","..OFRWWROOOFRRO.","..OFRWWWRRRRO...","...OOWWWOO......","....OWWWO.......","....OKKKO.......","....OT.TO.......","...OOT.TOO......","................","................"]);
+draw(chC, ["................","................","..MMMMMMMMMMMM..",".MYYYYYYYYYYYYM.",".MMMMMMMMMMMMMM.",".YYYYYYOOYYYYYY.",".MYYYYYOOYYYYYM.",".MMMMMMMMMMMMMM.",".MYYYYYYYYYYYYM.","..OOOOOOOOOOOO..","................","................","................","................","................","................"]);
+
+let px = 240, py = 140, tx = 240, ty = 140, dir = 1, wt = 0, chOn = true, cx = 400, cy = 180, talk = null, fx = 0, fy = 0, sx = 0, sy = 0, fIdx = 0, sIdx = 0;
 const spells = ["讓葡萄變酸的魔法","把衣服洗得更乾淨的魔法","讓熱茶保持溫熱的魔法","變出花田的魔法","把銅像擦亮亮的魔法","能看透衣服的魔法"];
+
 for(let i=0;i<12;i++){ const f=C('div',{className:'ff'}); f.style.left=(10+Math.random()*80)+'%'; f.style.top=(20+Math.random()*65)+'%'; scr.append(f); }
-const upTag = () => locTag.textContent = ${rain ? '🌧️ 下雨' : times[tIdx].l}｜${maps[st.map].name};
+const upTag = () => locTag.textContent = `${rain ? '🌧️ 下雨' : times[tIdx].l}｜${maps[st.map].name}`;
 const setTime = a => { const p = times[tIdx]; dnOv.style.background = p.ov; scr.classList.toggle('night', p.n && !rain); upTag(); if(a && st.mode==='normal') dlg.textContent = p.q; };
+請謹慎使用程式碼。
 const nextTime = () => { tIdx = (tIdx + 1) % 4; setTime(true); };
-setInterval(nextTime, 75000); // 75秒×4 = 5分鐘一天
+setInterval(nextTime, 75000);
 const toggleRain = a => {
 rain = !rain; rnOv.style.background = rain ? 'rgba(15,23,42,0.3)' : 'rgba(0,0,0,0)';
 scr.classList.toggle('night', times[tIdx].n && !rain); upTag();
 if(a && st.mode==='normal') dlg.textContent = rain ? '「下雨了呢……正好可以練習『讓衣服不會淋濕的魔法』，順便安靜看書。」' : '「雨停了，空氣變得好清新，繼續出發吧。」';
 };
 setInterval(() => { if(Math.random() < 0.35) toggleRain(true); }, 30000);
-const rCtx = rainC.getContext('2d'), drops = Array.from({length:80}, ()=>({x:Math.random()*640, y:Math.random()*360, s:6+Math.random()*4}));
+const rCtx = rainC.getContext('2d'), drops = Array.from({length:70}, ()=>({x:Math.random()*640, y:Math.random()*360, s:6+Math.random()*4}));
 function drawRain() {
 rCtx.clearRect(0,0,640,360); if(!rain) return;
 rCtx.strokeStyle = 'rgba(186,230,253,0.6)'; rCtx.beginPath();
@@ -119,13 +121,13 @@ drops.forEach(d => { rCtx.moveTo(d.x, d.y); rCtx.lineTo(d.x-2, d.y+12); d.x-=1.5
 rCtx.stroke();
 }
 const isBlk = (x, y) => {
-const w = scr.clientWidth||640, h = scr.clientHeight||360, rx = (x+48)/w, ry = (y+88)/h;
-return (maps[st.map].blk||[]).some(b => rx>=b[0] && rx<=b[0]+b[2] && ry>=b[1] && ry<=b[1]+b[3]);
+const w = scr.clientWidth||640, h = scr.clientHeight||360, rx = (x+42)/w, ry = (y+78)/h;
+return (maps[st.map].blk || new Array()).some(b => rx >= b.x && rx <= b.x + b.w && ry >= b.y && ry <= b.y + b.h);
 };
 function spawnChest(rnd) {
 const m = maps[st.map], w = scr.clientWidth||640, h = scr.clientHeight||360;
-cx = m.ch[0]w - 20; cy = m.ch[1]h - 20;
-if(rnd) for(let i=0;i<20;i++){ const rx=40+Math.random()(w-100), ry=70+Math.random()(h-130); if(!isBlk(rx-28,ry-60)){ cx=rx; cy=ry; break; } }
+cx = m.chx * w - 19; cy = m.chy * h - 19;
+if(rnd) for(let i=0;i<20;i++){ const rx=40+Math.random()(w-90), ry=60+Math.random()(h-110); if(!isBlk(rx-24,ry-50)){ cx=rx; cy=ry; break; } }
 chW.style.left = cx+'px'; chW.style.top = cy+'px'; chW.style.display = 'block'; chOn = true;
 }
 function goMap(id) {
@@ -134,29 +136,29 @@ const m = maps[id], w = scr.clientWidth||640, h = scr.clientHeight||360;
 scr.style.backgroundImage = url('${m.bg}'), ${m.fb};
 document.querySelectorAll('.nav .btn').forEach(b => b.classList.remove('on'));
 document.getElementById('m-'+id).classList.add('on');
-px = tx = m.sp[0]*w - 48; py = ty = m.sp[1]*h - 88;
+px = tx = m.spx * w - 42; py = ty = m.spy * h - 78;
 feW.style.display = stW.style.display = 'none';
-if(m.npc === 'fern'){ nPos.fern = [m.np[0]*w-48, m.np[1]*h-88]; feW.style.left=nPos.fern[0]+'px'; feW.style.top=nPos.fern[1]+'px'; feW.style.display='block'; }
-if(m.npc === 'stark'){ nPos.stark = [m.np[0]*w-48, m.np[1]*h-88]; stW.style.left=nPos.stark[0]+'px'; stW.style.top=nPos.stark[1]+'px'; stW.style.display='block'; }
+if(m.npc === 'fern'){ fx = m.npxw-42; fy = m.npyh-78; feW.style.left=fx+'px'; feW.style.top=fy+'px'; feW.style.display='block'; }
+if(m.npc === 'stark'){ sx = m.npxw-42; sy = m.npyh-78; stW.style.left=sx+'px'; stW.style.top=sy+'px'; stW.style.display='block'; }
 upTag(); spawnChest(false); save(m.q);
 }
-feW.onclick = e => { e.stopPropagation(); talk = 'fern'; tx = Math.max(0, nPos.fern[0]-50); ty = nPos.fern[1]; dlg.textContent = '「費倫，你在這裡做什麼呀？」'; };
-stW.onclick = e => { e.stopPropagation(); talk = 'stark'; tx = Math.max(0, nPos.stark[0]-54); ty = nPos.stark[1]; dlg.textContent = '「修塔爾克，修練得怎麼樣了？」'; };
-chW.onclick = e => { e.stopPropagation(); if(chOn){ talk=null; st.mode='normal'; tx=cx-28; ty=cy-62; dlg.textContent='「哦！有寶箱！這次一定不是寶箱怪！」'; } };
+feW.onclick = e => { e.stopPropagation(); talk = 'fern'; tx = Math.max(0, fx-46); ty = fy; dlg.textContent = '「費倫，你在這裡做什麼呀？」'; };
+stW.onclick = e => { e.stopPropagation(); talk = 'stark'; tx = Math.max(0, sx-50); ty = sy; dlg.textContent = '「修塔爾克，修練得怎麼樣了？」'; };
+chW.onclick = e => { e.stopPropagation(); if(chOn){ talk=null; st.mode='normal'; tx=cx-24; ty=cy-54; dlg.textContent='「哦！有寶箱！這次一定不是寶箱怪！」'; } };
 scr.onclick = e => {
-talk = null; const r = scr.getBoundingClientRect(), nx = Math.max(0, Math.min(scr.clientWidth-96, e.clientX-r.left-48)), ny = Math.max(0, Math.min(scr.clientHeight-96, e.clientY-r.top-88));
+talk = null; const r = scr.getBoundingClientRect(), nx = Math.max(0, Math.min(scr.clientWidth-84, e.clientX-r.left-42)), ny = Math.max(0, Math.min(scr.clientHeight-84, e.clientY-r.top-78));
 if(isBlk(nx, ny)){ dlg.textContent = '「那裡過不去耶，我不想弄髒袍子……」'; return; }
 tx = nx; ty = ny; st.mode = 'normal';
 };
 function doTalk(id) {
 if(id === 'fern') {
-dir = nPos.fern[0] >= px ? 1 : -1; st.mood += 8;
+dir = fx >= px ? 1 : -1; st.mood += 8;
 if(st.mode === 'mimic'){ st.mode='normal'; save('費倫：「……芙莉蓮大人，您又被寶箱怪咬住了，真是的。」（費倫把你拉了出來）'); return; }
 if(rain){ save('費倫：「下雨天請不要隨便在草地上打滾，衣服會弄髒的。」'); return; }
 const l = ['費倫：「芙莉蓮大人，今天也有好好準時起床呢，真難得。」','費倫：「這附近沒有奇怪的魔法道具店，您可以放心散步。」','費倫：「請不要再看到寶箱就毫無防備地衝過去了，明明只有 1% 機率而已。」'];
 save(l[fIdx++ % l.length]);
 } else {
-dir = nPos.stark[0] >= px ? 1 : -1; st.mood += 8; st.exp += 5;
+dir = sx >= px ? 1 : -1; st.mood += 8; st.exp += 5;
 if(st.mode === 'mimic'){ st.mode='normal'; save('修塔爾克：「喂喂！妳頂著寶箱怪跑過來幹嘛啊！快站好我幫妳拔出來！」'); return; }
 if(rain){ save('修塔爾克：「下雨天地面有點滑，揮斧頭剛好可以順便鍛鍊下盤平衡！」'); return; }
 const l = ['修塔爾克：「哈啊——！喔，是芙莉蓮啊，我正在練習艾冉師父教的揮斧動作！」','修塔爾克：「這座遺跡安靜得有點可怕……不過有我在，魔物衝出來我會擋住的！」','修塔爾克：「修練完肚子好餓啊，待會一起去吃大份漢堡排吧！」'];
@@ -166,12 +168,12 @@ save(l[sIdx++ % l.length]);
 const keys = {}; window.onkeydown = e => keys[e.key] = true; window.onkeyup = e => keys[e.key] = false;
 setInterval(() => {
 if(talk || st.mode !== 'normal' || Math.hypot(tx-px, ty-py) >= 3) return;
-if(chOn && Math.random() < 0.25){ tx = cx-28; ty = cy-62; dlg.textContent = '「……那邊的寶箱，感覺有稀有魔導書呢。」'; }
-else if(Math.random() < 0.55) for(let i=0;i<15;i++){ const rx=Math.random()(scr.clientWidth-96), ry=Math.random()(scr.clientHeight-96); if(!isBlk(rx,ry)){ tx=rx; ty=ry; break; } }
+if(chOn && Math.random() < 0.25){ tx = cx-24; ty = cy-54; dlg.textContent = '「……那邊的寶箱，感覺有稀有魔導書呢。」'; }
+else if(Math.random() < 0.55) for(let i=0;i<15;i++){ const rx=Math.random()(scr.clientWidth-84), ry=Math.random()(scr.clientHeight-84); if(!isBlk(rx,ry)){ tx=rx; ty=ry; break; } }
 }, 4500);
 function loop() {
 drawRain();
-const mw = scr.clientWidth-96, mh = scr.clientHeight-96;
+const mw = scr.clientWidth-84, mh = scr.clientHeight-84;
 const dxk = (keys.d||keys.D||keys.ArrowRight?1:0) - (keys.a||keys.A||keys.ArrowLeft?1:0);
 const dyk = (keys.s||keys.S||keys.ArrowDown?1:0) - (keys.w||keys.W||keys.ArrowUp?1:0);
 if(dxk || dyk){ talk=null; tx=Math.max(0,Math.min(mw,px+dxk12)); ty=Math.max(0,Math.min(mh,py+dyk12)); st.mode='normal'; }
@@ -181,7 +183,7 @@ const nx = px + (dx/d)*Math.min(2.2,d), ny = py + (dy/d)*Math.min(2.2,d), b = is
 if(b || !isBlk(nx,py)) px = nx; if(b || !isBlk(px,ny)) py = ny;
 if(Math.abs(dx)>0.5) dir = dx>0?1:-1; mov = true; wt += 0.25;
 } else { wt = 0; if(talk){ const t = talk; talk = null; doTalk(t); } }
-if(chOn && st.mode==='normal' && !talk && Math.hypot(px+48-(cx+20), py+88-(cy+26)) < 34) {
+if(chOn && st.mode==='normal' && !talk && Math.hypot(px+42-(cx+19), py+78-(cy+24)) < 32) {
 chOn = false; chW.style.display = 'none';
 if(Math.random() < 0.25){ st.mode='mimic'; st.mood-=10; st.energy-=5; save('「好黑啊！好可怕啊！快拉我出去！」（居然真的是寶箱怪…）'); }
 else { st.exp+=35; st.mood+=20; save('「你看，真的是稀有魔導書！我的寶箱鑑定從來不會錯！」'); }
