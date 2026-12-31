@@ -1,310 +1,214 @@
 <!DOCTYPE html>
 <html lang="zh-TW">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>芙莉蓮養成日記</title>
-  <style>
-    @import url('https://googleapis.com');
-    * { box-sizing: border-box; font-family: 'DotGothic16', monospace; }
-    body { background: #1e222b; color: #f0f4f8; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 16px; }
-    .game-box { background: #2b313f; border: 4px solid #dce3ee; box-shadow: 0 0 0 4px #1e222b, 0 12px 24px rgba(0,0,0,0.4); max-width: 680px; width: 100%; padding: 18px; text-align: center; }
-    h1 { font-size: 22px; margin: 0 0 4px; color: #a7d8de; }
-    .level-badge { font-size: 13px; color: #ffe08a; margin-bottom: 10px; }
-    .map-nav { display: flex; gap: 6px; justify-content: center; margin-bottom: 10px; flex-wrap: wrap; }
-    .map-btn { background: #334155; color: #e2e8f0; border: 2px solid #94a3b8; padding: 5px 10px; font-size: 13px; cursor: pointer; }
-    .map-btn.active { background: #a7d8de; color: #1e222b; border-color: #fff; font-weight: bold; }
-    .map-btn.time-btn { background: #1e3a8a; border-color: #93c5fd; color: #dbeafe; font-size: 12px; }
-    .map-btn.weather-btn { background: #0f766e; border-color: #5eead4; color: #ccfbf1; font-size: 12px; }
-    .map-btn.debug-btn { background: #450a0a; border-color: #f87171; color: #fecaca; font-size: 12px; }
-    .map-btn.debug-btn.active { background: #ef4444; color: #fff; border-color: #fff; }
-    .screen { background-color: #3d4859; background-size: cover; background-position: center; border: 4px solid #1e222b; width: 100%; aspect-ratio: 16 / 9; position: relative; margin-bottom: 12px; overflow: hidden; cursor: pointer; }
-    .overlay-layer { position: absolute; inset: 0; pointer-events: none; z-index: 8; transition: background 1.5s ease; }
-    #rainTintOverlay { background: rgba(15, 23, 42, 0); }
-    .screen.is-raining #rainTintOverlay { background: rgba(15, 23, 42, 0.28); }
-    #rainCanvas { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9; }
-    .firefly { position: absolute; width: 4px; height: 4px; background: #fef08a; border-radius: 50%; box-shadow: 0 0 8px 2px #fde047; pointer-events: none; z-index: 9; opacity: 0; transition: opacity 1.2s ease; animation: fireflyFloat 3.5s infinite alternate ease-in-out; }
-    .screen.is-night:not(.is-raining) .firefly { opacity: 0.9; }
-    @keyframes fireflyFloat { 0% { transform: translate(0, 0) scale(0.8); } 50% { transform: translate(12px, -10px) scale(1.2); } 100% { transform: translate(-8px, -18px) scale(0.9); } }
-    .hint { position: absolute; top: 8px; left: 10px; font-size: 11px; background: rgba(0, 0, 0, 0.6); padding: 3px 7px; border-radius: 3px; pointer-events: none; z-index: 10; }
-    .loc-tag { position: absolute; top: 8px; right: 10px; font-size: 12px; background: rgba(0, 0, 0, 0.65); color: #ffe08a; padding: 3px 8px; border: 1px solid #ffe08a; pointer-events: none; z-index: 10; }
-    #debugLayer { position: absolute; inset: 0; pointer-events: none; z-index: 3; display: none; }
-    #debugLayer.show { display: block; }
-    .debug-box { position: absolute; background: rgba(239, 68, 68, 0.35); border: 2px dashed #f87171; color: #fff; font-size: 10px; display: flex; align-items: center; justify-content: center; }
-    #transitionOverlay { position: absolute; inset: 0; background: #141820; display: flex; flex-direction: column; justify-content: center; align-items: center; z-index: 30; opacity: 0; pointer-events: none; transition: opacity 0.28s ease; }
-    #transitionOverlay.show { opacity: 1; pointer-events: auto; }
-    .travel-stage { width: 240px; height: 112px; position: relative; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; overflow: hidden; margin-bottom: 10px; }
-    #travelCanvas { width: 84px; height: 84px; image-rendering: pixelated; margin-bottom: 4px; z-index: 2; }
-    .travel-bounce { animation: travelBob 0.35s infinite alternate ease-in-out; }
-    @keyframes travelBob { from { transform: translateY(0); } to { transform: translateY(-6px); } }
-    .travel-road { width: 200%; height: 8px; background: repeating-linear-gradient(90deg, #94a3b8 0px, #94a3b8 14px, transparent 14px, transparent 28px); animation: roadScroll 0.5s linear infinite; }
-    @keyframes roadScroll { from { transform: translateX(0); } to { transform: translateX(-28px); } }
-    .travel-text { font-size: 14px; color: #a7d8de; letter-spacing: 1px; }
-    .travel-progress { width: 160px; height: 8px; border: 2px solid #94a3b8; margin-top: 8px; background: #0f172a; overflow: hidden; }
-    .travel-bar { height: 100%; width: 0%; background: #ffe08a; transition: width 1s linear; }
-    .shadow { position: absolute; bottom: 2px; left: 50%; transform: translateX(-50%); width: 38px; height: 10px; background: rgba(0, 0, 0, 0.35); border-radius: 50%; }
-    #chestWrap { position: absolute; width: 40px; height: 40px; z-index: 4; cursor: pointer; transition: transform 0.15s; }
-    #chestWrap:hover { transform: scale(1.1); }
-    #chestCanvas { image-rendering: pixelated; width: 40px; height: 40px; position: relative; animation: chestPulse 2s infinite ease-in-out; }
-    @keyframes chestPulse { 0%, 100% { filter: drop-shadow(0 0 2px #fde047); } 50% { filter: drop-shadow(0 0 8px #facc15); } }
-    .npc-wrap { position: absolute; width: 96px; height: 96px; z-index: 4; cursor: pointer; display: none; }
-    .npc-wrap:hover .npc-tag { background: #ffe08a; color: #1e222b; }
-    .npc-tag { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); background: rgba(15, 23, 42, 0.8); color: #f8fafc; border: 1px solid #94a3b8; font-size: 10px; padding: 1px 6px; white-space: nowrap; border-radius: 3px; transition: all 0.15s; }
-    .npc-canvas { width: 96px; height: 96px; image-rendering: pixelated; position: relative; transform-origin: bottom center; }
-    .fern-idle { animation: fernBreath 1.6s infinite alternate ease-in-out; }
-    @keyframes fernBreath { from { transform: translateY(0); } to { transform: translateY(-2px); } }
-    .stark-train { animation: starkSwing 1.1s infinite ease-in-out; }
-    @keyframes starkSwing { 0%, 100% { transform: rotate(0deg) translateY(0); } 35% { transform: rotate(-10deg) translateY(-4px); } 55% { transform: rotate(12deg) translateY(1px); } 75% { transform: rotate(0deg) translateY(0); } }
-    #frierenWrap { position: absolute; width: 96px; height: 96px; left: 240px; top: 140px; pointer-events: none; z-index: 5; }
-    #frierenCanvas { width: 96px; height: 96px; image-rendering: pixelated; position: relative; transform-origin: bottom center; transition: filter 0.2s; }
-    #frierenCanvas.sleeping { transform: rotate(-90deg) translateX(-14px); filter: brightness(0.85); }
-    #frierenCanvas.mimic { filter: sepia(0.6) hue-rotate(-30deg) brightness(0.9); animation: mimicShake 0.2s infinite; }
-    @keyframes mimicShake { 0%, 100% { transform: translateX(-2px); } 50% { transform: translateX(2px); } }
-    .sparkle { animation: sparkle 0.6s ease; }
-    @keyframes sparkle { 0%, 100% { filter: brightness(1); } 25%, 75% { filter: brightness(2.2) hue-rotate(180deg); } 50% { filter: brightness(1.5) drop-shadow(0 0 8px #f472b6); } }
-    .dialogue { background: #1e222b; border: 2px solid #8fa1b8; padding: 10px; min-height: 54px; font-size: 14px; display: flex; align-items: center; justify-content: center; margin-bottom: 12px; line-height: 1.4; }
-    .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 14px; text-align: left; font-size: 13px; }
-    .stat-bar { background: #1e222b; height: 12px; border: 2px solid #596780; margin-top: 2px; }
-    .fill { height: 100%; transition: width 0.3s; }
-    .fill.hunger { background: #ff9f68; } .fill.energy { background: #7dd3fc; } .fill.mood { background: #f472b6; } .fill.exp { background: #a3e635; }
-    .actions { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
-    .act-btn { background: #475569; color: #fff; border: 3px solid #cbd5e1; padding: 9px 4px; font-size: 12px; cursor: pointer; }
-    .act-btn:hover { background: #5a6b82; } .act-btn:active { transform: translateY(2px); }
-    .act-btn.potion { background: #6b21a8; border-color: #e9d5ff; } .act-btn.potion:hover { background: #7e22ce; }
-    @media (max-width: 520px) { .actions { grid-template-columns: repeat(2, 1fr); } }
-  </style>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>芙莉蓮養成日記</title>
+<style>
+  @import url('https://googleapis.com');
+  * { box-sizing: border-box; font-family: 'DotGothic16', monospace; }
+  body { background: #1e222b; color: #f0f4f8; display: flex; justify-content: center; align-items: center; min-height: 100vh; margin: 0; padding: 16px; }
+  .box { background: #2b313f; border: 4px solid #dce3ee; box-shadow: 0 0 0 4px #1e222b; max-width: 680px; width: 100%; padding: 16px; text-align: center; }
+  h1 { font-size: 22px; margin: 0 0 4px; color: #a7d8de; }
+  .lv { font-size: 13px; color: #ffe08a; margin-bottom: 8px; }
+  .nav, .acts { display: flex; gap: 6px; justify-content: center; flex-wrap: wrap; margin-bottom: 10px; }
+  .btn { background: #334155; color: #e2e8f0; border: 2px solid #94a3b8; padding: 5px 9px; font-size: 12px; cursor: pointer; }
+  .btn.on { background: #a7d8de; color: #1e222b; border-color: #fff; font-weight: bold; }
+  .btn.t { background: #1e3a8a; border-color: #93c5fd; }
+  .btn.w { background: #0f766e; border-color: #5eead4; }
+  .btn.p { background: #6b21a8; border-color: #e9d5ff; }
+  .scr { background: #3d4859; background-size: cover; background-position: center; border: 4px solid #1e222b; width: 100%; aspect-ratio: 16/9; position: relative; margin-bottom: 10px; overflow: hidden; cursor: pointer; }
+  .ov { position: absolute; inset: 0; pointer-events: none; z-index: 8; transition: background 1.5s; }
+  #rainC { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9; }
+  .tag { position: absolute; top: 8px; right: 10px; font-size: 12px; background: rgba(0,0,0,0.65); color: #ffe08a; padding: 3px 8px; border: 1px solid #ffe08a; z-index: 10; pointer-events: none; }
+  .hint { position: absolute; top: 8px; left: 10px; font-size: 11px; background: rgba(0,0,0,0.6); padding: 3px 7px; z-index: 10; pointer-events: none; }
+  .ent { position: absolute; width: 96px; height: 96px; z-index: 5; transform-origin: bottom center; }
+  .ent canvas { width: 96px; height: 96px; image-rendering: pixelated; }
+  .npc { cursor: pointer; z-index: 4; display: none; }
+  .ntag { position: absolute; top: -14px; left: 50%; transform: translateX(-50%); background: rgba(15,23,42,0.85); color: #fff; border: 1px solid #94a3b8; font-size: 10px; padding: 1px 6px; white-space: nowrap; }
+  .swing { animation: sw 1.1s infinite ease-in-out; transform-origin: bottom center; }
+  @keyframes sw { 0%,100%{transform:rotate(0)} 35%{transform:rotate(-10deg) translateY(-4px)} 55%{transform:rotate(12deg)} }
+  .sleep { transform: rotate(-90deg) translateX(-14px); filter: brightness(0.85); }
+  .mimic { filter: sepia(0.6) hue-rotate(-30deg); animation: shk 0.2s infinite; }
+  @keyframes shk { 0%,100%{transform:translateX(-2px)} 50%{transform:translateX(2px)} }
+  #chest { position: absolute; width: 40px; height: 40px; z-index: 4; cursor: pointer; }
+  #chest canvas { width: 40px; height: 40px; image-rendering: pixelated; }
+  .dlg { background: #1e222b; border: 2px solid #8fa1b8; padding: 10px; min-height: 50px; font-size: 14px; display: flex; align-items: center; justify-content: center; margin-bottom: 10px; }
+  .stats { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 12px; text-align: left; font-size: 13px; }
+  .bar { background: #1e222b; height: 12px; border: 2px solid #596780; margin-top: 2px; }
+  .fill { height: 100%; transition: width 0.3s; }
+  .ff { position: absolute; width: 4px; height: 4px; background: #fef08a; border-radius: 50%; box-shadow: 0 0 6px #fde047; z-index: 9; pointer-events: none; opacity: 0; transition: opacity 1s; }
+  .night .ff { opacity: 0.9; }
+</style>
 </head>
 <body>
-  <div id="app"></div>
-  <script>
-    const BTN_TAG = 'but' + 'ton';
-    const el = (t, a, c) => {
-      const n = document.createElement(t);
-      if (a) for (const k in a) k === 'className' ? n.className = a[k] : k === 'textContent' ? n.textContent = a[k] : k === 'onclick' ? n.onclick = a[k] : k === 'style' ? n.style.cssText = a[k] : n.setAttribute(k, a[k]);
-      if (c) c.forEach(x => x && n.appendChild(typeof x === 'string' ? document.createTextNode(x) : x));
-      return n;
-    };
-    const app = document.getElementById('app');
-    const levelBadge = el('div', { className: 'level-badge', id: 'levelText', textContent: 'Lv.1 散步中的精靈' });
-    const mapNav = el('div', { className: 'map-nav' }, [
-      ['village', '村莊草地'], ['cave', '晶瑩洞穴'], ['church', '教堂村莊'], ['ruins', '古老遺跡']
-    ].map(([id, name], i) => el(BTN_TAG, { className: 'map-btn' + (i === 0 ? ' active' : ''), id: 'btn-' + id, textContent: name, onclick: () => travelTo(id) })).concat([
-      el(BTN_TAG, { className: 'map-btn time-btn', textContent: '切換時段', onclick: () => nextTimePhase() }),
-      el(BTN_TAG, { className: 'map-btn weather-btn', textContent: '切換天氣', onclick: () => toggleWeather(true) }),
-      el(BTN_TAG, { className: 'map-btn debug-btn', id: 'btn-debug', textContent: '顯示禁行區', onclick: () => toggleDebug() })
-    ]));
-    const dayNightOverlay = el('div', { className: 'overlay-layer', id: 'dayNightOverlay' });
-    const rainTintOverlay = el('div', { className: 'overlay-layer', id: 'rainTintOverlay' });
-    const rainCanvas = el('canvas', { id: 'rainCanvas', width: '640', height: '360' });
-    const fireflyLayer = el('div', { id: 'fireflyLayer' });
-    const debugLayer = el('div', { id: 'debugLayer' });
-    const locTag = el('div', { className: 'loc-tag', textContent: '☀️ 白天｜村莊草地' });
-    const travelCanvas = el('canvas', { id: 'travelCanvas', className: 'travel-bounce', width: '24', height: '24' });
-    const travelText = el('div', { className: 'travel-text', textContent: '前往中...' });
-    const travelBar = el('div', { className: 'travel-bar' });
-    const overlay = el('div', { id: 'transitionOverlay' }, [el('div', { className: 'travel-stage' }, [travelCanvas, el('div', { className: 'travel-road' })]), travelText, el('div', { className: 'travel-progress' }, [travelBar])]);
-    const chestCanvas = el('canvas', { width: '16', height: '16' });
-    const chestWrap = el('div', { id: 'chestWrap', title: '點擊讓芙莉蓮走過去開寶箱' }, [el('div', { className: 'shadow', style: 'width:26px;height:7px;' }), chestCanvas]);
-    const fernCanvas = el('canvas', { className: 'npc-canvas fern-idle', width: '24', height: '24' });
-    const fernWrap = el('div', { className: 'npc-wrap', title: '點擊與費倫對話' }, [el('div', { className: 'npc-tag', textContent: '費倫 💬' }), el('div', { className: 'shadow' }), fernCanvas]);
-    const starkCanvas = el('canvas', { className: 'npc-canvas stark-train', width: '24', height: '24' });
-    const starkWrap = el('div', { className: 'npc-wrap', title: '點擊與修塔爾克對話' }, [el('div', { className: 'npc-tag', textContent: '修塔爾克（修練中）💬' }), el('div', { className: 'shadow' }), starkCanvas]);
-    const frierenCanvas = el('canvas', { id: 'frierenCanvas', width: '24', height: '24' });
-    const wrap = el('div', { id: 'frierenWrap' }, [el('div', { className: 'shadow' }), frierenCanvas]);
-    const screen = el('div', { className: 'screen' }, [el('div', { className: 'hint', textContent: '點擊地面、寶箱或夥伴對話 / WASD 移動' }), locTag, dayNightOverlay, rainTintOverlay, rainCanvas, fireflyLayer, debugLayer, overlay, chestWrap, fernWrap, starkWrap, wrap]);
-    const dialogueBox = el('div', { className: 'dialogue', textContent: '「……那邊有個發光的寶箱，去看看好了。」' });
-    const statsGrid = el('div', { className: 'stats' }, [['飽足度', 'hunger'], ['活力', 'energy'], ['心情', 'mood'], ['魔法經驗', 'exp']].map(([l, k]) => el('div', null, [l + ' ', el('span', { id: k + 'Val', textContent: '70' }), '%', el('div', { className: 'stat-bar' }, [el('div', { className: 'fill ' + k, id: k + 'Bar' })])])));
-    const actionsGrid = el('div', { className: 'actions' }, [['餵漢堡排', 'feed', ''], ['睡午覺', 'sleep', ''], ['讀魔法書', 'read', ''], ['溶解衣服魔法', 'dissolve', ' potion']].map(([t, a, c]) => el(BTN_TAG, { className: 'act-btn' + c, textContent: t, onclick: () => doAction(a) })));
-    app.appendChild(el('div', { className: 'game-box' }, [el('h1', { textContent: '芙莉蓮養成日記' }), levelBadge, mapNav, screen, dialogueBox, statsGrid, actionsGrid]));
+<div class="box" id="app"></div>
+<script>
+const C = (t, p, s) => { const e = document.createElement(t); if(p) Object.assign(e, p); if(s) s.forEach(x => e.append(x)); return e; };
+const app = document.getElementById('app');
+const lvEl = C('div', { className: 'lv', textContent: 'Lv.1 散步中的精靈' });
+const nav = C('div', { className: 'nav' });
+const scr = C('div', { className: 'scr' });
+const dnOv = C('div', { className: 'ov' });
+const rnOv = C('div', { className: 'ov' });
+const rainC = C('canvas', { id: 'rainC', width: 640, height: 360 });
+const locTag = C('div', { className: 'tag' });
+const dlg = C('div', { className: 'dlg', textContent: '「……那邊有個發光的寶箱，去看看好了。」' });
+const stBox = C('div', { className: 'stats' });
+const actBox = C('div', { className: 'acts' });
 
-    const maps = {
-      village: { name: '村莊草地', bg: 'map.png', fallbackBg: 'linear-gradient(180deg,#60a5fa 0%,#93c5fd 42%,#4ade80 42%,#16a34a 100%)', quote: '「……這片草地很安靜，費倫好像也在這裡散步呢。」', spawn: { rx: 0.42, ry: 0.50 }, chestPos: { rx: 0.25, ry: 0.58 }, npc: { id: 'fern', rx: 0.62, ry: 0.54 }, blocked: [{ x: 0.72, y: 0, w: 0.28, h: 0.45 }, { x: 0.48, y: 0.68, w: 0.16, h: 0.32 }] },
-      cave: { name: '晶瑩洞穴', bg: 'cave.png', fallbackBg: 'linear-gradient(180deg,#1e1b4b 0%,#312e81 45%,#1e293b 45%,#0f172a 100%)', quote: '「這裡的魔力結晶好漂亮，深處果然藏著寶箱呢。」', spawn: { rx: 0.22, ry: 0.38 }, chestPos: { rx: 0.22, ry: 0.62 }, npc: null, blocked: [{ x: 0.38, y: 0.58, w: 0.30, h: 0.28 }, { x: 0.68, y: 0.30, w: 0.22, h: 0.28 }] },
-      church: { name: '教堂村莊', bg: 'church.png', fallbackBg: 'linear-gradient(180deg,#7dd3fc 0%,#bae6fd 42%,#86efac 42%,#3b82f6 100%)', quote: '「……辛梅爾那時候，也是在這裡的蒼月草花海旁邊呢。」', spawn: { rx: 0.45, ry: 0.62 }, chestPos: { rx: 0.52, ry: 0.66 }, npc: null, blocked: [{ x: 0.70, y: 0.58, w: 0.30, h: 0.42 }] },
-      ruins: { name: '古老遺跡', bg: 'ruins.png', fallbackBg: 'linear-gradient(180deg,#475569 0%,#64748b 42%,#78716c 42%,#44403c 100%)', quote: '「……前面傳來揮斧頭的聲音，是修塔爾克在修練吧。」', spawn: { rx: 0.45, ry: 0.66 }, chestPos: { rx: 0.54, ry: 0.36 }, npc: { id: 'stark', rx: 0.66, ry: 0.62 }, blocked: [{ x: 0, y: 0.58, w: 0.26, h: 0.42 }] }
-    };
-    const timePhases = [
-      { label: '🌅 清晨', overlay: 'linear-gradient(180deg,rgba(254,215,170,0.22) 0%,rgba(186,230,253,0.12) 100%)', night: false, quote: '「早安……再讓我睡五分鐘就好……」' },
-      { label: '☀️ 白天', overlay: 'rgba(255,255,255,0)', night: false, quote: '「天氣真好，適合去尋找新的民間魔法。」' },
-      { label: '🌇 黃昏', overlay: 'linear-gradient(180deg,rgba(249,115,22,0.34) 0%,rgba(168,85,247,0.22) 100%)', night: false, quote: '「夕陽西下了，差不多該找地方吃晚餐了呢。」' },
-      { label: '🌙 夜晚', overlay: 'rgba(10,15,38,0.56)', night: true, quote: '「晚上的星空很安靜，魔法結晶和螢火蟲都亮起來了。」' }
-    ];
-    let currentPhaseIdx = 1, isRaining = false;
-    let state = JSON.parse(localStorage.getItem('frieren_save')) || { hunger: 70, energy: 70, mood: 70, exp: 0, level: 1, mode: 'normal', map: 'village' };
-    if (!maps[state.map]) state.map = 'village';
-    const spells = ["讓葡萄變酸的魔法", "把衣服洗得更乾淨的魔法", "讓熱茶保持溫熱的魔法", "變出花田的魔法", "把銅像擦亮亮的魔法", "能看透衣服的魔法"];
-    const charPalette = { '.': null, O: '#1e293b', W: '#f8fafc', S: '#cbd5e1', F: '#fde6d8', E: '#10b981', G: '#eab308', R: '#dc2626', T: '#78350f', K: '#1f2937', P: '#9333ea', L: '#c084fc', A: '#94a3b8' };
-    const frierenSprite = ["....................RO..",".......OOOO........RGRO.","......OWWWWO.......OGRO.",".....OWWWWWWO.......TO..","....OWWWSSWWWO......TO..","...OOWFFFFFFWOO.....TO..","..OWOFFFFFFFFOWO....TO..",".OWWOFEFFFFEFOWWO...TO..",".OWWOFFF..FFFOWWO...TO..",".OWWO.OFFFFO.OWWO...TO..",".OWO..OGGGGO..OWO...TO..",".OO..OWWKKWWO..OO...TO..","....OWWWKKWWWO......TO..","...OWWWWWWWWWWO....OTO..","..OWWGGGGGGGGWWO..OFTO..","..OO.OWWWWWWO.OO..O.TO..",".....OWWWWWWO.......TO..",".....OWGGGGWO.......TO..","......OKKKKO........TO..","......OK..KO........TO..","......OT..TO........TO..","......OT..TO........OO..",".....OOT..TOO...........","........................"];
-    const fernSprite = ["..OO....................",".OPO......OOOO..........","..OO.....OPPPPO.........","..TO....OPPLLPPO........","..TO...OPPPPPPPPO.......","..TO..OPPOFFFFOPPO......","..TO..OPPOFFFFOPPO......","..TO..OPOFPFFPFOPL......","..TO..OPOFFFFFFOPO......","..TO..OPPO.FF.OPPO......","..TO..OPPOOWWWOOPO......","..TO..OPOKWWWWKOPO......",".OTO..OPOKWWWWKOPO......",".OFTO.OPOKWWWWKOPO......",".O.TO.OPOKWWWWKOPO......","..TO..OPOKWWWWKOPO......","..TO..OPOKWWWWKOPO......","..TO..OPOKWWWWKOPO......","..TO..OPOKWWWWKOPO......","..TO...OO.OWWO.OO.......","..TO......OKKO..........","..OO......OTTO..........",".........OOTTOO.........","........................"];
-    const starkSprite = ["...................OOO..",".......OOOO.......OAAAO.","......OKKKKO.....OAAAAAO",".....OKRRRRKO....OAAOAAO","....OKRRRRRRKO....OTOOO.","....ORFFFFFFRO....OTO...","....ORFEFFEFRO....OTO...","....ORFFFFFFRO....OTO...",".....OFFFFFFO.....OTO...","......OWWWWO.....OFO....",".....ORWWWWRO...OFRO....","....ORRWWWWRO..OFRRO....","...OFRRWWWWROOOFRRO.....","...OFRRWWWWWRRRRO.......","....OO.OWWWWO.OO........",".......OWWWWO...........",".......OKKKKO...........",".......OK..KO...........",".......OT..TO...........",".......OT..TO...........","......OOT..TOO..........","........................","........................","........................"];
-    const chestPalette = { '.': null, B: '#1f2937', Y: '#e0b84c', M: '#7c4d2b', D: '#4a2e19' };
-    const chestSprite = ["................","................","................","..MMMMMMMMMMMM..",".MYYYYYYYYYYYYM.",".MMMMMMMMMMMMMM.",".MDMDMDMDMDMDMD.",".YYYYYYBBYYYYYY.",".MYYYYYBBYYYYYM.",".MMMMMMMMMMMMMM.",".MDDDDDDDDDDDDM.",".MYYYYYYYYYYYYM.","..BBBBBBBBBBBB..","................","................","................"];
-    const drawGrid = (ctx, spr, pal) => { ctx.clearRect(0, 0, ctx.canvas.width, ctx.canvas.height); spr.forEach((r, y) => { for (let x = 0; x < r.length; x++) if (pal[r[x]]) { ctx.fillStyle = pal[r[x]]; ctx.fillRect(x, y, 1, 1); } }); };
-    const rainCtx = rainCanvas.getContext('2d');
-    let debugOn = false, posX = 240, posY = 140, targetX = 240, targetY = 140, facing = 1, walkTick = 0, chestActive = true, chestX = 400, chestY = 180, chestCooldown = null, isTraveling = false, pendingTalkNpc = null, fernTalkIdx = 0, starkTalkIdx = 0;
-    const npcPos = { fern: { x: 0, y: 0 }, stark: { x: 0, y: 0 } };
+const mkBtn = (txt, cls, fn) => { const b = C('div', { className: 'btn ' + cls, textContent: txt }); b.onclick = fn; return b; };
+[['village','村莊草地'],['cave','晶瑩洞穴'],['church','教堂村莊'],['ruins','古老遺跡']].forEach(([id,n]) => {
+  const b = mkBtn(n, '', () => goMap(id)); b.id = 'm-' + id; nav.append(b);
+});
+nav.append(mkBtn('切換時段', 't', () => nextTime()), mkBtn('切換天氣', 'w', () => toggleRain(true)));
 
-    function triggerNpcDialogue(id) {
-      if (id === 'fern') {
-        facing = npcPos.fern.x >= posX ? 1 : -1; state.mood += 8;
-        if (state.mode === 'mimic') { state.mode = 'normal'; saveAndRender('費倫：「……芙莉蓮大人，您又被寶箱怪咬住了，真是的。」（費倫嘆氣並把你拉了出來）'); return; }
-        if (isRaining) { saveAndRender('費倫：「下雨天請不要隨便在草地上打滾，衣服會弄髒的。」'); return; }
-        const lines = ['費倫：「芙莉蓮大人，今天也有好好準時起床呢，真難得。」', '費倫：「這附近沒有奇怪的魔法道具店，您可以放心散步。」', '費倫：「既然出來了，晚點要不要順便去買點甜點呢？」', '費倫：「請不要再看到寶箱就毫無防備地衝過去了，明明只有 1% 機率而已。」'];
-        saveAndRender(lines[fernTalkIdx++ % lines.length]);
-      } else {
-        facing = npcPos.stark.x >= posX ? 1 : -1; state.mood += 8; state.exp += 5;
-        if (state.mode === 'mimic') { state.mode = 'normal'; saveAndRender('修塔爾克：「喂喂！妳頂著寶箱怪跑過來幹嘛啊！快站好我幫妳拔出來！」'); return; }
-        if (isRaining) { saveAndRender('修塔爾克：「下雨天地面有點滑，揮斧頭剛好可以順便鍛鍊下盤平衡！」'); return; }
-        const lines = ['修塔爾克：「哈啊——！喔，是芙莉蓮啊，我正在練習艾冉師父教的揮斧動作！」', '修塔爾克：「這座遺跡安靜得有點可怕……不過有我在，魔物衝出來我會擋住的！」', '修塔爾克：「修練完肚子好餓啊，待會一起去吃大份漢堡排吧！」', '修塔爾克：「剛剛費倫是不是又在生氣了？我總覺得背脊涼涼的……」'];
-        saveAndRender(lines[starkTalkIdx++ % lines.length]);
-      }
-    }
+const frC = C('canvas', { width: 24, height: 24 }), frW = C('div', { className: 'ent' }, [frC]);
+const feC = C('canvas', { width: 24, height: 24 }), feW = C('div', { className: 'ent npc' }, [C('div', { className: 'ntag', textContent: '費倫 💬' }), feC]);
+const stC = C('canvas', { width: 24, height: 24, className: 'swing' }), stW = C('div', { className: 'ent npc' }, [C('div', { className: 'ntag', textContent: '修塔爾克（修練中）💬' }), stC]);
+const chC = C('canvas', { width: 16, height: 16 }), chW = C('div', { id: 'chest' }, [chC]);
 
-    fernWrap.onclick = e => { e.stopPropagation(); if (!isTraveling && state.map === 'village') { pendingTalkNpc = 'fern'; targetX = Math.max(0, npcPos.fern.x - 52); targetY = npcPos.fern.y; dialogueBox.textContent = '「費倫，你在這裡做什麼呀？」'; } };
-    starkWrap.onclick = e => { e.stopPropagation(); if (!isTraveling && state.map === 'ruins') { pendingTalkNpc = 'stark'; targetX = Math.max(0, npcPos.stark.x - 56); targetY = npcPos.stark.y; dialogueBox.textContent = '「修塔爾克，修練得怎麼樣了？」'; } };
+scr.append(C('div', { className: 'hint', textContent: '點擊地面、寶箱或夥伴對話 / WASD移動' }), locTag, dnOv, rnOv, rainC, chW, feW, stW, frW);
+[['飽足度','hunger','#ff9f68'],['活力','energy','#7dd3fc'],['心情','mood','#f472b6'],['魔法經驗','exp','#a3e635']].forEach(([l,k,c]) => {
+  const v = C('span', { id: 'v-'+k, textContent: '70' }), f = C('div', { className: 'fill', id: 'b-'+k }); f.style.background = c;
+  stBox.append(C('div', null, [l + ' ', v, '%', C('div', { className: 'bar' }, [f])]));
+});
+[['餵漢堡排','feed',''],['睡午覺','sleep',''],['讀魔法書','read',''],['溶解衣服魔法','dissolve','p']].forEach(([t,a,c]) => actBox.append(mkBtn(t, c, () => act(a))));
+app.append(C('h1', { textContent: '芙莉蓮養成日記' }), lvEl, nav, scr, dlg, stBox, actBox);
 
-    const raindrops = Array.from({ length: 95 }, () => ({ x: Math.random() * 640, y: Math.random() * 360, len: 10 + Math.random() * 10, speed: 6.5 + Math.random() * 4.5 }));
-    const splashes = new Array();
-    function updateRain() {
-      rainCtx.clearRect(0, 0, 640, 360);
-      if (!isRaining) return;
-      rainCtx.strokeStyle = 'rgba(186,230,253,0.55)'; rainCtx.lineWidth = 1.2; rainCtx.beginPath();
-      raindrops.forEach(d => {
-        rainCtx.moveTo(d.x, d.y); rainCtx.lineTo(d.x - 2.5, d.y + d.len); d.x -= 1.6; d.y += d.speed;
-        if (d.y > 165 + Math.random() * 185) { if (Math.random() < 0.35) splashes.push({ x: d.x, y: d.y, r: 1, alpha: 0.7 }); d.x = Math.random() * 680; d.y = -15; }
-      });
-      rainCtx.stroke();
-      for (let i = splashes.length - 1; i >= 0; i--) {
-        const s = splashes[i]; rainCtx.strokeStyle = `rgba(224,242,254,${s.alpha})`; rainCtx.beginPath(); rainCtx.ellipse(s.x, s.y, s.r * 1.8, s.r * 0.6, 0, 0, Math.PI * 2); rainCtx.stroke();
-        s.r += 0.35; s.alpha -= 0.04; if (s.alpha <= 0) splashes.splice(i, 1);
-      }
-    }
+const maps = {
+  village: { name:'村莊草地', bg:'map.png', fb:'linear-gradient(180deg,#60a5fa 42%,#4ade80 42%)', q:'「……這片草地很安靜，費倫好像也在這裡散步呢。」', sp:[.42,.5], ch:[.25,.58], npc:'fern', np:[.62,.54], blk:[[.72,0,.28,.45],[.48,.68,.16,.32]] },
+  cave: { name:'晶瑩洞穴', bg:'cave.png', fb:'linear-gradient(180deg,#1e1b4b 45%,#0f172a 45%)', q:'「這裡的魔力結晶好漂亮，深處果然藏著寶箱呢。」', sp:[.22,.38], ch:[.22,.62], blk:[[.38,.58,.3,.28],[.68,.3,.22,.28]] },
+  church: { name:'教堂村莊', bg:'church.png', fb:'linear-gradient(180deg,#7dd3fc 42%,#86efac 42%)', q:'「……辛梅爾那時候，也是在這裡的蒼月草花海旁邊呢。」', sp:[.45,.62], ch:[.52,.66], blk:[[.7,.58,.3,.42]] },
+  ruins: { name:'古老遺跡', bg:'ruins.png', fb:'linear-gradient(180deg,#475569 42%,#44403c 42%)', q:'「……前面傳來揮斧頭的聲音，是修塔爾克在修練吧。」', sp:[.45,.66], ch:[.54,.36], npc:'stark', np:[.66,.62], blk:[[0,.58,.26,.42]] }
+};
+const times = [
+  { l:'🌅 清晨', ov:'rgba(254,215,170,0.2)', n:false, q:'「早安……再讓我睡五分鐘就好……」' },
+  { l:'☀️ 白天', ov:'rgba(0,0,0,0)', n:false, q:'「天氣真好，適合去尋找新的民間魔法。」' },
+  { l:'🌇 黃昏', ov:'rgba(249,115,22,0.28)', n:false, q:'「夕陽西下了，差不多該找地方吃晚餐了呢。」' },
+  { l:'🌙 夜晚', ov:'rgba(10,15,38,0.55)', n:true, q:'「晚上的星空很安靜，魔法結晶和螢火蟲都亮起來了。」' }
+];
+let tIdx = 1, rain = false, st = JSON.parse(localStorage.getItem('fr_save')) || { hunger:70, energy:70, mood:70, exp:0, level:1, mode:'normal', map:'village' };
+if (!maps[st.map]) st.map = 'village';
 
-    function toggleWeather(announce) {
-      isRaining = !isRaining; screen.classList.toggle('is-raining', isRaining); updateLocTag();
-      if (announce && !isTraveling && state.mode === 'normal') dialogueBox.textContent = isRaining ? '「下雨了呢……正好可以練習『讓衣服不會淋濕的魔法』，順便安靜看書。」' : '「雨停了，空氣變得好清新，繼續出發吧。」';
-    }
-    setInterval(() => { if (!isTraveling && Math.random() < 0.35) toggleWeather(true); }, 30000);
-
-    function updateLocTag() { locTag.textContent = `${isRaining ? '🌧️ 下雨' : timePhases[currentPhaseIdx].label}｜${maps[state.map].name}`; }
-    function applyTimePhase(announce) {
-      const p = timePhases[currentPhaseIdx]; dayNightOverlay.style.background = p.overlay; screen.classList.toggle('is-night', p.night); updateLocTag();
-      if (announce && !isTraveling && state.mode === 'normal') dialogueBox.textContent = p.quote;
-    }
-    function nextTimePhase() { currentPhaseIdx = (currentPhaseIdx + 1) % 4; applyTimePhase(true); }
-    setInterval(() => { if (!isTraveling) nextTimePhase(); }, 75000);
-
-    function isBlocked(px, py, mapId = state.map) {
-      const m = maps[mapId]; if (!m || !m.blocked) return false;
-      const w = screen.clientWidth || 640, h = screen.clientHeight || 360, rx = (px + 48) / w, ry = (py + 88) / h;
-      return m.blocked.some(b => rx >= b.x && rx <= b.x + b.w && ry >= b.y && ry <= b.y + b.h);
-    }
-    function renderDebugBoxes() {
-      debugLayer.innerHTML = '';
-      (maps[state.map].blocked || new Array()).forEach((b, i) => debugLayer.appendChild(el('div', { className: 'debug-box', textContent: `禁行區${i + 1}`, style: `left:${b.x*100}%;top:${b.y*100}%;width:${b.w*100}%;height:${b.h*100}%` })));
-    }
-    function toggleDebug() { debugOn = !debugOn; debugLayer.classList.toggle('show', debugOn); document.getElementById('btn-debug').classList.toggle('active', debugOn); if (debugOn) { renderDebugBoxes(); dialogueBox.textContent = '已顯示禁行區（紅框）。'; } }
-
-    function spawnChest(mapId, rnd) {
-      const m = maps[mapId], w = screen.clientWidth || 640, h = screen.clientHeight || 360;
-      chestX = m.chestPos.rx * w - 20; chestY = m.chestPos.ry * h - 20;
-      if (rnd) for (let i = 0; i < 25; i++) { const tx = 40 + Math.random() * (w - 100), ty = 70 + Math.random() * (h - 130); if (!isBlocked(tx - 28, ty - 60, mapId)) { chestX = tx; chestY = ty; break; } }
-      chestWrap.style.left = chestX + 'px'; chestWrap.style.top = chestY + 'px'; chestWrap.style.display = 'block'; chestActive = true;
-      drawGrid(chestCanvas.getContext('2d'), chestSprite, chestPalette);
-    }
-    function openChest() {
-      if (!chestActive) return; chestActive = false; chestWrap.style.display = 'none';
-      if (Math.random() < 0.25) { state.mode = 'mimic'; state.mood -= 10; state.energy -= 5; saveAndRender('「好黑啊！好可怕啊！快拉我出去！」（居然真的是寶箱怪…）'); }
-      else { state.mode = 'normal'; state.exp += 35; state.mood += 20; triggerSparkle(); saveAndRender('「你看，真的是稀有魔導書！我的寶箱鑑定從來不會錯！」'); }
-      clearTimeout(chestCooldown); chestCooldown = setTimeout(() => spawnChest(state.map, true), 20000);
-    }
-    chestWrap.onclick = e => { e.stopPropagation(); if (chestActive && !isTraveling) { pendingTalkNpc = null; state.mode = 'normal'; targetX = chestX - 28; targetY = chestY - 62; dialogueBox.textContent = '「哦！有寶箱！這次一定不是寶箱怪！」'; } };
-
-    function applyMap(id) {
-      state.map = id; state.mode = 'normal'; const m = maps[id];
-      screen.style.backgroundImage = `url('${m.bg}'), ${m.fallbackBg}`; updateLocTag();
-      document.querySelectorAll('.map-btn:not(.debug-btn):not(.time-btn):not(.weather-btn)').forEach(b => b.classList.remove('active'));
-      document.getElementById('btn-' + id).classList.add('active');
-      const w = screen.clientWidth || 640, h = screen.clientHeight || 360;
-      posX = targetX = m.spawn.rx * w - 48; posY = targetY = m.spawn.ry * h - 88;
-      fernWrap.style.display = starkWrap.style.display = 'none'; pendingTalkNpc = null;
-      if (m.npc) {
-        const nw = m.npc.id === 'fern' ? fernWrap : starkWrap;
-        npcPos[m.npc.id] = { x: m.npc.rx * w - 48, y: m.npc.ry * h - 88 };
-        nw.style.left = npcPos[m.npc.id].x + 'px'; nw.style.top = npcPos[m.npc.id].y + 'px'; nw.style.display = 'block';
-      }
-      renderDebugBoxes(); spawnChest(id, false); saveAndRender(m.quote);
-    }
-    function travelTo(id, skip) {
-      if (!maps[id] || isTraveling || (!skip && id === state.map)) return;
-      if (skip) { applyMap(id); return; }
-      isTraveling = true; travelText.textContent = `前往 ${maps[id].name} 中...`;
-      travelBar.style.transition = 'none'; travelBar.style.width = '0%'; void travelBar.offsetWidth;
-      travelBar.style.transition = 'width 1s linear'; overlay.classList.add('show');
-      requestAnimationFrame(() => travelBar.style.width = '100%');
-      setTimeout(() => applyMap(id), 650); setTimeout(() => { overlay.classList.remove('show'); isTraveling = false; }, 1250);
-    }
-
-    screen.onclick = e => {
-      if (isTraveling) return; pendingTalkNpc = null;
-      const r = screen.getBoundingClientRect(), nx = Math.max(0, Math.min(screen.clientWidth - 96, e.clientX - r.left - 48)), ny = Math.max(0, Math.min(screen.clientHeight - 96, e.clientY - r.top - 88));
-      if (isBlocked(nx, ny)) { dialogueBox.textContent = '「那裡過不去耶，我不想弄髒袍子……」'; return; }
-      targetX = nx; targetY = ny; state.mode = 'normal';
-    };
-    const keys = {}; window.onkeydown = e => keys[e.key] = true; window.onkeyup = e => keys[e.key] = false;
-    setInterval(() => {
-      if (isTraveling || pendingTalkNpc || state.mode !== 'normal' || Math.hypot(targetX - posX, targetY - posY) >= 3) return;
-      if (chestActive && Math.random() < 0.25) { targetX = chestX - 28; targetY = chestY - 62; dialogueBox.textContent = '「……那邊的寶箱，感覺有稀有魔導書呢。」'; }
-      else if (Math.random() < 0.55) for (let i = 0; i < 15; i++) { const rx = Math.random() * (screen.clientWidth - 96), ry = Math.random() * (screen.clientHeight - 96); if (!isBlocked(rx, ry)) { targetX = rx; targetY = ry; break; } }
-    }, 4500);
-
-    function gameLoop() {
-      updateRain();
-      if (!isTraveling) {
-        const maxW = screen.clientWidth - 96, maxH = screen.clientHeight - 96;
-        let dxK = (keys['ArrowRight'] || keys['d'] || keys['D'] ? 1 : 0) - (keys['ArrowLeft'] || keys['a'] || keys['A'] ? 1 : 0);
-        let dyK = (keys['ArrowDown'] || keys['s'] || keys['S'] ? 1 : 0) - (keys['ArrowUp'] || keys['w'] || keys['W'] ? 1 : 0);
-        if (dxK || dyK) { pendingTalkNpc = null; targetX = Math.max(0, Math.min(maxW, posX + dxK * 12)); targetY = Math.max(0, Math.min(maxH, posY + dyK * 12)); state.mode = 'normal'; }
-        const dx = targetX - posX, dy = targetY - posY, dist = Math.hypot(dx, dy); let mov = false;
-        if (dist > 2 && (state.mode === 'normal' || pendingTalkNpc)) {
-          const nx = posX + (dx / dist) * Math.min(2.2, dist), ny = posY + (dy / dist) * Math.min(2.2, dist), blk = isBlocked(posX, posY);
-          const cX = blk || !isBlocked(nx, posY), cY = blk || !isBlocked(posX, ny);
-          if (cX) posX = nx; if (cY) posY = ny;
-          if (!cX && !cY) { targetX = posX; targetY = posY; pendingTalkNpc = null; } else { if (Math.abs(dx) > 0.5) facing = dx > 0 ? 1 : -1; mov = true; walkTick += 0.25; }
-        } else { walkTick = 0; if (pendingTalkNpc) { const t = pendingTalkNpc; pendingTalkNpc = null; triggerNpcDialogue(t); } }
-        if (chestActive && state.mode === 'normal' && !pendingTalkNpc && Math.hypot(posX + 48 - (chestX + 20), posY + 88 - (chestY + 26)) < 34) openChest();
-        wrap.style.left = posX + 'px'; wrap.style.top = posY + 'px';
-        frierenCanvas.className = state.mode === 'normal' ? '' : state.mode === 'sleep' ? 'sleeping' : 'mimic';
-        frierenCanvas.style.transform = state.mode === 'normal' ? `translateY(${mov ? Math.abs(Math.sin(walkTick)) * -6 : 0}px) scaleX(${facing})` : '';
-      }
-      requestAnimationFrame(gameLoop);
-    }
-
-    function saveAndRender(msg) {
-      ['hunger', 'energy', 'mood'].forEach(k => state[k] = Math.max(0, Math.min(100, state[k])));
-      if (state.exp >= 100) { state.level++; state.exp -= 100; msg = `升級了！現在是 Lv.${state.level} 魔法使。`; }
-      localStorage.setItem('frieren_save', JSON.stringify(state));
-      ['hunger', 'energy', 'mood', 'exp'].forEach(k => { document.getElementById(k + 'Val').textContent = state[k]; document.getElementById(k + 'Bar').style.width = state[k] + '%'; });
-      levelBadge.textContent = `Lv.${state.level} ${state.level >= 5 ? '千年的大魔法使' : '散步中的精靈'}`;
-      if (msg) dialogueBox.textContent = msg;
-    }
-    function triggerSparkle() { frierenCanvas.classList.remove('sparkle'); void frierenCanvas.offsetWidth; frierenCanvas.classList.add('sparkle'); }
-    function doAction(t) {
-      if (isTraveling) return; pendingTalkNpc = null;
-      if (t === 'feed') { state.mode = 'normal'; state.hunger += 20; state.mood += 10; saveAndRender('「這個漢堡排，比想像中還好吃呢。」'); }
-      else if (t === 'sleep') { state.mode = 'sleep'; targetX = posX; targetY = posY; state.energy += 25; state.hunger -= 5; saveAndRender(isRaining ? '「聽著雨聲睡覺，感覺睡得更沉了……（呼嚕）」' : '「再睡五分鐘……（呼嚕）」'); }
-      else if (t === 'read') {
-        state.mode = 'normal'; if (state.energy < 15) { saveAndRender('「好睏，看不下去魔導書了……」'); return; }
-        state.energy -= 15; state.hunger -= 10; state.exp += isRaining ? 35 : 25; state.mood += 15; triggerSparkle();
-        saveAndRender(`「學會了『${spells[Math.floor(Math.random() * spells.length)]}』，這種民間魔法很有趣吧？」${isRaining ? '（雨天靜心閱讀，魔法經驗額外 +10！）' : ''}`);
-      } else if (t === 'dissolve') { state.mode = 'normal'; state.mood += 30; state.exp += 10; triggerSparkle(); saveAndRender('「這可是傳說中的大魔法使伏拉梅留下的貴重魔法呢。（得意）」'); }
-    }
-
-    for (let i = 0; i < 14; i++) fireflyLayer.appendChild(el('div', { className: 'firefly', style: `left:${8 + Math.random() * 84}%;top:${15 + Math.random() * 72}%;animation-delay:${Math.random() * 3}s;animation-duration:${2.5 + Math.random() * 2.5}s` }));
-    [frierenCanvas, travelCanvas].forEach(c => drawGrid(c.getContext('2d'), frierenSprite, charPalette));
-    drawGrid(fernCanvas.getContext('2d'), fernSprite, charPalette);
-    drawGrid(starkCanvas.getContext('2d'), starkSprite, charPalette);
-    applyTimePhase(false); travelTo(state.map, true); gameLoop();
-  </script>
-</body>
-</html>
+const pal = { '.':0, O:'#1e293b', W:'#f8fafc', S:'#cbd5e1', F:'#fde6d8', E:'#10b981', G:'#eab308', R:'#dc2626', T:'#78350f', K:'#1f2937', P:'#9333ea', L:'#c084fc', A:'#94a3b8', B:'#1f2937', Y:'#e0b84c', M:'#7c4d2b', D:'#4a2e19' };
+const draw = (cv, arr) => { const x = cv.getContext('2d'); x.clearRect(0,0,cv.width,cv.height); arr.forEach((r,j)=>{ for(let i=0;i<r.length;i++) if(pal[r[i]]){ x.fillStyle=pal[r[i]]; x.fillRect(i,j,1,1); } }); };
+draw(frC, ["....................RO..",".......OOOO........RGRO.","......OWWWWO.......OGRO.",".....OWWWWWWO.......TO..","....OWWWSSWWWO......TO..","...OOWFFFFFFWOO.....TO..","..OWOFFFFFFFFOWO....TO..",".OWWOFEFFFFEFOWWO...TO..",".OWWOFFF..FFFOWWO...TO..",".OWWO.OFFFFO.OWWO...TO..",".OWO..OGGGGO..OWO...TO..",".OO..OWWKKWWO..OO...TO..","....OWWWKKWWWO......TO..","...OWWWWWWWWWWO....OTO..","..OWWGGGGGGGGWWO..OFTO..","..OO.OWWWWWWO.OO..O.TO..",".....OWWWWWWO.......TO..",".....OWGGGGWO.......TO..","......OKKKKO........TO..","......OK..KO........TO..","......OT..TO........TO..","......OT..TO........OO..",".....OOT..TOO...........","........................"]);
+draw(feC, ["..OO....................",".OPO......OOOO..........","..OO.....OPPPPO.........","..TO....OPPLLPPO........","..TO...OPPPPPPPPO.......","..TO..OPPOFFFFOPPO......","..TO..OPPOFFFFOPPO......","..TO..OPOFPFFPFOPL......","..TO..OPOFFFFFFOPO......","..TO..OPPO.FF.OPPO......","..TO..OPPOOWWWOOPO......","..TO..OPOKWWWWKOPO......",".OTO..OPOKWWWWKOPO......",".OFTO.OPOKWWWWKOPO......",".O.TO.OPOKWWWWKOPO......","..TO..OPOKWWWWKOPO......","..TO..OPOKWWWWKOPO......","..TO..OPOKWWWWKOPO......","..TO..OPOKWWWWKOPO......","..TO...OO.OWWO.OO.......","..TO......OKKO..........","..OO......OTTO..........",".........OOTTOO.........","........................"]);
+請謹慎使用程式碼。
+draw(stC, ["...................OOO..",".......OOOO.......OAAAO.","......OKKKKO.....OAAAAAO",".....OKRRRRKO....OAAOAAO","....OKRRRRRRKO....OTOOO.","....ORFFFFFFRO....OTO...","....ORFEFFEFRO....OTO...","....ORFFFFFFRO....OTO...",".....OFFFFFFO.....OTO...","......OWWWWO.....OFO....",".....ORWWWWRO...OFRO....","....ORRWWWWRO..OFRRO....","...OFRRWWWWROOOFRRO.....","...OFRRWWWWWRRRRO.......","....OO.OWWWWO.OO........",".......OWWWWO...........",".......OKKKKO...........",".......OK..KO...........",".......OT..TO...........",".......OT..TO...........","......OOT..TOO..........","........................","........................","........................"]);
+draw(chC, ["................","................","................","..MMMMMMMMMMMM..",".MYYYYYYYYYYYYM.",".MMMMMMMMMMMMMM.",".MDMDMDMDMDMDMD.",".YYYYYYBBYYYYYY.",".MYYYYYBBYYYYYM.",".MMMMMMMMMMMMMM.",".MDDDDDDDDDDDDM.",".MYYYYYYYYYYYYM.","..BBBBBBBBBBBB..","................","................","................"]);
+let px = 240, py = 140, tx = 240, ty = 140, dir = 1, wt = 0, chOn = true, cx = 400, cy = 180, talk = null, nPos = { fern:[0,0], stark:[0,0] }, fIdx = 0, sIdx = 0;
+const spells = ["讓葡萄變酸的魔法","把衣服洗得更乾淨的魔法","讓熱茶保持溫熱的魔法","變出花田的魔法","把銅像擦亮亮的魔法","能看透衣服的魔法"];
+for(let i=0;i<12;i++){ const f=C('div',{className:'ff'}); f.style.left=(10+Math.random()*80)+'%'; f.style.top=(20+Math.random()*65)+'%'; scr.append(f); }
+const upTag = () => locTag.textContent = ${rain ? '🌧️ 下雨' : times[tIdx].l}｜${maps[st.map].name};
+const setTime = a => { const p = times[tIdx]; dnOv.style.background = p.ov; scr.classList.toggle('night', p.n && !rain); upTag(); if(a && st.mode==='normal') dlg.textContent = p.q; };
+const nextTime = () => { tIdx = (tIdx + 1) % 4; setTime(true); };
+setInterval(nextTime, 75000); // 75秒×4 = 5分鐘一天
+const toggleRain = a => {
+rain = !rain; rnOv.style.background = rain ? 'rgba(15,23,42,0.3)' : 'rgba(0,0,0,0)';
+scr.classList.toggle('night', times[tIdx].n && !rain); upTag();
+if(a && st.mode==='normal') dlg.textContent = rain ? '「下雨了呢……正好可以練習『讓衣服不會淋濕的魔法』，順便安靜看書。」' : '「雨停了，空氣變得好清新，繼續出發吧。」';
+};
+setInterval(() => { if(Math.random() < 0.35) toggleRain(true); }, 30000);
+const rCtx = rainC.getContext('2d'), drops = Array.from({length:80}, ()=>({x:Math.random()*640, y:Math.random()*360, s:6+Math.random()*4}));
+function drawRain() {
+rCtx.clearRect(0,0,640,360); if(!rain) return;
+rCtx.strokeStyle = 'rgba(186,230,253,0.6)'; rCtx.beginPath();
+drops.forEach(d => { rCtx.moveTo(d.x, d.y); rCtx.lineTo(d.x-2, d.y+12); d.x-=1.5; d.y+=d.s; if(d.y>360){ d.y=-10; d.x=Math.random()*660; } });
+rCtx.stroke();
+}
+const isBlk = (x, y) => {
+const w = scr.clientWidth||640, h = scr.clientHeight||360, rx = (x+48)/w, ry = (y+88)/h;
+return (maps[st.map].blk||[]).some(b => rx>=b[0] && rx<=b[0]+b[2] && ry>=b[1] && ry<=b[1]+b[3]);
+};
+function spawnChest(rnd) {
+const m = maps[st.map], w = scr.clientWidth||640, h = scr.clientHeight||360;
+cx = m.ch[0]w - 20; cy = m.ch[1]h - 20;
+if(rnd) for(let i=0;i<20;i++){ const rx=40+Math.random()(w-100), ry=70+Math.random()(h-130); if(!isBlk(rx-28,ry-60)){ cx=rx; cy=ry; break; } }
+chW.style.left = cx+'px'; chW.style.top = cy+'px'; chW.style.display = 'block'; chOn = true;
+}
+function goMap(id) {
+st.map = id; st.mode = 'normal'; talk = null;
+const m = maps[id], w = scr.clientWidth||640, h = scr.clientHeight||360;
+scr.style.backgroundImage = url('${m.bg}'), ${m.fb};
+document.querySelectorAll('.nav .btn').forEach(b => b.classList.remove('on'));
+document.getElementById('m-'+id).classList.add('on');
+px = tx = m.sp[0]*w - 48; py = ty = m.sp[1]*h - 88;
+feW.style.display = stW.style.display = 'none';
+if(m.npc === 'fern'){ nPos.fern = [m.np[0]*w-48, m.np[1]*h-88]; feW.style.left=nPos.fern[0]+'px'; feW.style.top=nPos.fern[1]+'px'; feW.style.display='block'; }
+if(m.npc === 'stark'){ nPos.stark = [m.np[0]*w-48, m.np[1]*h-88]; stW.style.left=nPos.stark[0]+'px'; stW.style.top=nPos.stark[1]+'px'; stW.style.display='block'; }
+upTag(); spawnChest(false); save(m.q);
+}
+feW.onclick = e => { e.stopPropagation(); talk = 'fern'; tx = Math.max(0, nPos.fern[0]-50); ty = nPos.fern[1]; dlg.textContent = '「費倫，你在這裡做什麼呀？」'; };
+stW.onclick = e => { e.stopPropagation(); talk = 'stark'; tx = Math.max(0, nPos.stark[0]-54); ty = nPos.stark[1]; dlg.textContent = '「修塔爾克，修練得怎麼樣了？」'; };
+chW.onclick = e => { e.stopPropagation(); if(chOn){ talk=null; st.mode='normal'; tx=cx-28; ty=cy-62; dlg.textContent='「哦！有寶箱！這次一定不是寶箱怪！」'; } };
+scr.onclick = e => {
+talk = null; const r = scr.getBoundingClientRect(), nx = Math.max(0, Math.min(scr.clientWidth-96, e.clientX-r.left-48)), ny = Math.max(0, Math.min(scr.clientHeight-96, e.clientY-r.top-88));
+if(isBlk(nx, ny)){ dlg.textContent = '「那裡過不去耶，我不想弄髒袍子……」'; return; }
+tx = nx; ty = ny; st.mode = 'normal';
+};
+function doTalk(id) {
+if(id === 'fern') {
+dir = nPos.fern[0] >= px ? 1 : -1; st.mood += 8;
+if(st.mode === 'mimic'){ st.mode='normal'; save('費倫：「……芙莉蓮大人，您又被寶箱怪咬住了，真是的。」（費倫把你拉了出來）'); return; }
+if(rain){ save('費倫：「下雨天請不要隨便在草地上打滾，衣服會弄髒的。」'); return; }
+const l = ['費倫：「芙莉蓮大人，今天也有好好準時起床呢，真難得。」','費倫：「這附近沒有奇怪的魔法道具店，您可以放心散步。」','費倫：「請不要再看到寶箱就毫無防備地衝過去了，明明只有 1% 機率而已。」'];
+save(l[fIdx++ % l.length]);
+} else {
+dir = nPos.stark[0] >= px ? 1 : -1; st.mood += 8; st.exp += 5;
+if(st.mode === 'mimic'){ st.mode='normal'; save('修塔爾克：「喂喂！妳頂著寶箱怪跑過來幹嘛啊！快站好我幫妳拔出來！」'); return; }
+if(rain){ save('修塔爾克：「下雨天地面有點滑，揮斧頭剛好可以順便鍛鍊下盤平衡！」'); return; }
+const l = ['修塔爾克：「哈啊——！喔，是芙莉蓮啊，我正在練習艾冉師父教的揮斧動作！」','修塔爾克：「這座遺跡安靜得有點可怕……不過有我在，魔物衝出來我會擋住的！」','修塔爾克：「修練完肚子好餓啊，待會一起去吃大份漢堡排吧！」'];
+save(l[sIdx++ % l.length]);
+}
+}
+const keys = {}; window.onkeydown = e => keys[e.key] = true; window.onkeyup = e => keys[e.key] = false;
+setInterval(() => {
+if(talk || st.mode !== 'normal' || Math.hypot(tx-px, ty-py) >= 3) return;
+if(chOn && Math.random() < 0.25){ tx = cx-28; ty = cy-62; dlg.textContent = '「……那邊的寶箱，感覺有稀有魔導書呢。」'; }
+else if(Math.random() < 0.55) for(let i=0;i<15;i++){ const rx=Math.random()(scr.clientWidth-96), ry=Math.random()(scr.clientHeight-96); if(!isBlk(rx,ry)){ tx=rx; ty=ry; break; } }
+}, 4500);
+function loop() {
+drawRain();
+const mw = scr.clientWidth-96, mh = scr.clientHeight-96;
+const dxk = (keys.d||keys.D||keys.ArrowRight?1:0) - (keys.a||keys.A||keys.ArrowLeft?1:0);
+const dyk = (keys.s||keys.S||keys.ArrowDown?1:0) - (keys.w||keys.W||keys.ArrowUp?1:0);
+if(dxk || dyk){ talk=null; tx=Math.max(0,Math.min(mw,px+dxk12)); ty=Math.max(0,Math.min(mh,py+dyk12)); st.mode='normal'; }
+const dx = tx-px, dy = ty-py, d = Math.hypot(dx, dy); let mov = false;
+if(d > 2 && (st.mode === 'normal' || talk)) {
+const nx = px + (dx/d)*Math.min(2.2,d), ny = py + (dy/d)*Math.min(2.2,d), b = isBlk(px,py);
+if(b || !isBlk(nx,py)) px = nx; if(b || !isBlk(px,ny)) py = ny;
+if(Math.abs(dx)>0.5) dir = dx>0?1:-1; mov = true; wt += 0.25;
+} else { wt = 0; if(talk){ const t = talk; talk = null; doTalk(t); } }
+if(chOn && st.mode==='normal' && !talk && Math.hypot(px+48-(cx+20), py+88-(cy+26)) < 34) {
+chOn = false; chW.style.display = 'none';
+if(Math.random() < 0.25){ st.mode='mimic'; st.mood-=10; st.energy-=5; save('「好黑啊！好可怕啊！快拉我出去！」（居然真的是寶箱怪…）'); }
+else { st.exp+=35; st.mood+=20; save('「你看，真的是稀有魔導書！我的寶箱鑑定從來不會錯！」'); }
+setTimeout(() => spawnChest(true), 20000);
+}
+frW.style.left = px+'px'; frW.style.top = py+'px';
+frC.className = st.mode==='sleep' ? 'sleep' : st.mode==='mimic' ? 'mimic' : '';
+frC.style.transform = st.mode==='normal' ? translateY(${mov ? Math.abs(Math.sin(wt))*-6 : 0}px) scaleX(${dir}) : '';
+requestAnimationFrame(loop);
+}
+function save(msg) {
+['hunger','energy','mood'].forEach(k => st[k] = Math.max(0, Math.min(100, st[k])));
+if(st.exp >= 100){ st.level++; st.exp -= 100; msg = 升級了！現在是 Lv.${st.level} 魔法使。; }
+localStorage.setItem('fr_save', JSON.stringify(st));
+['hunger','energy','mood','exp'].forEach(k => { document.getElementById('v-'+k).textContent = st[k]; document.getElementById('b-'+k).style.width = st[k]+'%'; });
+lvEl.textContent = Lv.${st.level} ${st.level>=5 ? '千年的大魔法使' : '散步中的精靈'};
+if(msg) dlg.textContent = msg;
+}
+function act(t) {
+talk = null;
+if(t==='feed'){ st.mode='normal'; st.hunger+=20; st.mood+=10; save('「這個漢堡排，比想像中還好吃呢。」'); }
+if(t==='sleep'){ st.mode='sleep'; tx=px; ty=py; st.energy+=25; st.hunger-=5; save(rain ? '「聽著雨聲睡覺，感覺睡得更沉了……（呼嚕）」' : '「再睡五分鐘……（呼嚕）」'); }
+if(t==='read'){
+st.mode='normal'; if(st.energy<15){ save('「好睏，看不下去魔導書了……」'); return; }
+st.energy-=15; st.hunger-=10; st.exp += rain ? 35 : 25; st.mood+=15;
+save(「學會了『${spells[Math.floor(Math.random()*spells.length)]}』，這種民間魔法很有趣吧？」${rain?'（雨天經驗+10）':''});
+}
+if(t==='dissolve'){ st.mode='normal'; st.mood+=30; st.exp+=10; save('「這可是傳說中的大魔法使伏拉梅留下的貴重魔法呢。（得意）」'); }
+}
+setTime(false); goMap(st.map); loop();
