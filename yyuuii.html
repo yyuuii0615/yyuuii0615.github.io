@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>像素芙莉蓮養成日記</title>
+  <title>芙莉蓮養成日記</title>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=DotGothic16&display=swap');
 
@@ -140,7 +140,7 @@
     }
     .travel-stage {
       width: 240px;
-      height: 84px;
+      height: 112px;
       position: relative;
       display: flex;
       flex-direction: column;
@@ -149,11 +149,11 @@
       overflow: hidden;
       margin-bottom: 10px;
     }
-    #travelCanvas {
-      image-rendering: pixelated;
-      width: 56px;
-      height: 56px;
-      margin-bottom: 6px;
+    #travelImg {
+      width: 90px;
+      height: 90px;
+      object-fit: contain;
+      margin-bottom: 4px;
       z-index: 2;
     }
     .travel-bounce {
@@ -161,7 +161,7 @@
     }
     @keyframes travelBob {
       from { transform: translateY(0); }
-      to { transform: translateY(-5px); }
+      to { transform: translateY(-6px); }
     }
     .travel-road {
       width: 200%;
@@ -204,12 +204,13 @@
       bottom: 2px;
       left: 50%;
       transform: translateX(-50%);
-      width: 26px;
-      height: 8px;
+      width: 34px;
+      height: 9px;
       background: rgba(0, 0, 0, 0.35);
       border-radius: 50%;
     }
 
+    /* 寶箱 */
     #chestWrap {
       position: absolute;
       width: 40px;
@@ -231,21 +232,35 @@
       50% { filter: drop-shadow(0 0 8px #facc15); }
     }
 
+    /* 動漫風芙莉蓮角色容器 */
     #frierenWrap {
       position: absolute;
-      width: 48px;
-      height: 48px;
-      left: 280px;
-      top: 160px;
+      width: 96px;
+      height: 96px;
+      left: 240px;
+      top: 140px;
       pointer-events: none;
       z-index: 5;
     }
-    #frierenCanvas {
-      image-rendering: pixelated;
-      width: 48px;
-      height: 48px;
+    #frierenImg {
+      width: 96px;
+      height: 96px;
       position: relative;
       transform-origin: bottom center;
+      object-fit: contain;
+      transition: filter 0.2s;
+    }
+    #frierenImg.sleeping {
+      transform: rotate(-90deg) translateX(-14px);
+      filter: brightness(0.85);
+    }
+    #frierenImg.mimic {
+      filter: sepia(0.6) hue-rotate(-30deg) brightness(0.9);
+      animation: mimicShake 0.2s infinite;
+    }
+    @keyframes mimicShake {
+      0%, 100% { transform: translateX(-2px); }
+      50% { transform: translateX(2px); }
     }
 
     .sparkle { animation: sparkle 0.6s ease; }
@@ -315,7 +330,7 @@
 <body>
 
 <div class="game-box">
-  <h1>像素芙莉蓮</h1>
+  <h1>芙莉蓮養成日記</h1>
   <div class="level-badge" id="levelText">Lv.1 散步中的精靈</div>
 
   <div class="map-nav">
@@ -330,13 +345,13 @@
     <div class="hint">點擊寶箱或地面移動 / 按 WASD</div>
     <div class="loc-tag" id="locTag">村莊草地</div>
 
-    <!-- 除錯顯示層（用來檢查水面禁行區） -->
+    <!-- 除錯顯示層 -->
     <div id="debugLayer"></div>
 
     <!-- 場景切換旅途動畫 -->
     <div id="transitionOverlay">
       <div class="travel-stage">
-        <canvas id="travelCanvas" class="travel-bounce" width="16" height="16"></canvas>
+        <img id="travelImg" class="travel-bounce" src="frieren.png" alt="芙莉蓮" />
         <div class="travel-road"></div>
       </div>
       <div class="travel-text" id="travelText">前往 晶瑩洞穴 中...</div>
@@ -345,14 +360,14 @@
 
     <!-- 場景內的寶箱怪 -->
     <div id="chestWrap" title="點擊讓芙莉蓮走過去開寶箱">
-      <div class="shadow"></div>
+      <div class="shadow" style="width:26px;height:7px;"></div>
       <canvas id="chestCanvas" width="16" height="16"></canvas>
     </div>
 
-    <!-- 芙莉蓮 -->
+    <!-- 動漫風芙莉蓮 -->
     <div id="frierenWrap">
       <div class="shadow"></div>
-      <canvas id="frierenCanvas" width="16" height="16"></canvas>
+      <img id="frierenImg" src="frieren.png" alt="芙莉蓮" />
     </div>
   </div>
 
@@ -379,38 +394,42 @@
       name: '村莊草地',
       bg: 'map.png',
       quote: '「……這片草地很安靜，咦，那邊怎麼有個寶箱？」',
+      spawn: { rx: 0.42, ry: 0.50 },
       chestPos: { rx: 0.30, ry: 0.56 },
       blocked: [
-        { x: 0.72, y: 0.00, w: 0.28, h: 0.45 }, // 右上河流與瀑布
-        { x: 0.48, y: 0.68, w: 0.16, h: 0.32 }  // 下方溪流
+        { x: 0.72, y: 0.00, w: 0.28, h: 0.45 },
+        { x: 0.48, y: 0.68, w: 0.16, h: 0.32 }
       ]
     },
     cave: {
       name: '晶瑩洞穴',
       bg: 'cave.png',
       quote: '「這裡的魔力結晶好漂亮，深處果然藏著寶箱呢。」',
+      spawn: { rx: 0.22, ry: 0.38 },
       chestPos: { rx: 0.22, ry: 0.62 },
       blocked: [
-        { x: 0.38, y: 0.58, w: 0.30, h: 0.28 }, // 中央地下湖
-        { x: 0.68, y: 0.30, w: 0.22, h: 0.28 }  // 右側水池
+        { x: 0.38, y: 0.58, w: 0.30, h: 0.28 },
+        { x: 0.68, y: 0.30, w: 0.22, h: 0.28 }
       ]
     },
     church: {
       name: '教堂村莊',
       bg: 'church.png',
       quote: '「……辛梅爾那時候，也是在這裡的蒼月草花海旁邊呢。」',
+      spawn: { rx: 0.45, ry: 0.62 },
       chestPos: { rx: 0.52, ry: 0.66 },
       blocked: [
-        { x: 0.70, y: 0.58, w: 0.30, h: 0.42 }  // 右下溪流
+        { x: 0.70, y: 0.58, w: 0.30, h: 0.42 }
       ]
     },
     ruins: {
       name: '古老遺跡',
       bg: 'ruins.png',
       quote: '「……石門後面那個寶箱，一定不是寶箱怪吧？（眼神發亮）」',
+      spawn: { rx: 0.48, ry: 0.65 },
       chestPos: { rx: 0.54, ry: 0.36 },
       blocked: [
-        { x: 0.00, y: 0.58, w: 0.26, h: 0.42 }  // 左下角小溪
+        { x: 0.00, y: 0.58, w: 0.26, h: 0.42 }
       ]
     }
   };
@@ -428,182 +447,79 @@
     "只把衣服溶解的魔法"
   ];
 
-  const palette = {
-    '.': null,
-    'W': '#e6eef2', 'S': '#f7dcc8', 'G': '#4ec9a0',
-    'B': '#1f2937', 'L': '#fefefe', 'Y': '#e0b84c',
-    'R': '#d94848', 'M': '#7c4d2b', 'D': '#4a2e19'
-  };
-
-  const sprites = {
-    normal: [
-      "....WWWWWWWW....",
-      "...WWWWWWWWWW...",
-      "..WWWWWWWWWWWW..",
-      ".WW.WWSSSSWW.WW.",
-      ".WW.WWSGWSGW.WW.",
-      ".WW.WWSSSSWW.WW.",
-      ".WW..WWSSWW..WW.",
-      ".WW..YLLLLLY.WW.",
-      "....LLLLLLLL....",
-      "...LLLLYYYYLL...",
-      "...LLLLLLLLLL...",
-      "....LLLLLLLL....",
-      "....LLLLLLLL....",
-      ".....LL..LL.....",
-      ".....BB..BB.....",
-      "................"
-    ],
-    walk1: [
-      "....WWWWWWWW....",
-      "...WWWWWWWWWW...",
-      "..WWWWWWWWWWWW..",
-      ".WW..WSSSSSWW...",
-      ".WW..WSSSGWSW...",
-      ".WW..WSSSSSWW...",
-      ".WW...YLLLLLY...",
-      ".....LLLLLLLL...",
-      "....LLLLYYYYLL..",
-      "....LLLLLLLLLL..",
-      ".....LLLLLLLL...",
-      ".....LLLLLLLL...",
-      "....LL....LL....",
-      "...BB......BB...",
-      "................",
-      "................"
-    ],
-    walk2: [
-      "....WWWWWWWW....",
-      "...WWWWWWWWWW...",
-      "..WWWWWWWWWWWW..",
-      ".WW..WSSSSSWW...",
-      ".WW..WSSSGWSW...",
-      ".WW..WSSSSSWW...",
-      ".WW...YLLLLLY...",
-      ".....LLLLLLLL...",
-      "....LLLLYYYYLL..",
-      "....LLLLLLLLLL..",
-      ".....LLLLLLLL...",
-      ".....LLLLLLLL...",
-      "......LL.LL.....",
-      "......BB.BB.....",
-      "................",
-      "................"
-    ],
-    sleep: [
-      "................",
-      "................",
-      "....WWWWWWWW....",
-      "...WWWWWWWWWW...",
-      "..WWWWWWWWWWWW..",
-      ".WW.WWSSSSWW.WW.",
-      ".WW.WWBBBBWW.WW.",
-      ".WW.WWSSSSWW.WW.",
-      ".WW..WWSSWW..WW.",
-      "...LLLLLLLLLL...",
-      "..LLLLYYYYLLLL..",
-      "..LLLLLLLLLLLL..",
-      "..LLLLLLLLLLLL..",
-      "...BBBBBBBBBB...",
-      "................",
-      "................"
-    ],
-    mimic: [
-      "................",
-      "..MMMMMMMMMMMM..",
-      ".MYYYYYYYYYYYYM.",
-      ".MBBBBBBBBBBBBM.",
-      ".MBWWWWWWWWWWBM.",
-      ".MBRRRRRRRRRRBM.",
-      ".MBBBBBBBBBBBBM.",
-      ".MYYYYYYYYYYYYM.",
-      "..MMMMLLLLMMMM..",
-      "..MMMMLLLLMMMM..",
-      "..MMMMMLLMMMMM..",
-      "......BBBB......",
-      ".....BB..BB.....",
-      "................",
-      "................",
-      "................"
-    ],
-    chest: [
-      "................",
-      "................",
-      "................",
-      "..MMMMMMMMMMMM..",
-      ".MYYYYYYYYYYYYM.",
-      ".MMMMMMMMMMMMMM.",
-      ".MDMDMDMDMDMDMD.",
-      ".YYYYYYBBYYYYYY.",
-      ".MYYYYYBBYYYYYM.",
-      ".MMMMMMMMMMMMMM.",
-      ".MDDDDDDDDDDDDM.",
-      ".MYYYYYYYYYYYYM.",
-      "..BBBBBBBBBBBB..",
-      "................",
-      "................",
-      "................"
-    ]
-  };
+  // 寶箱像素繪製資料
+  const palette = { '.': null, 'B': '#1f2937', 'Y': '#e0b84c', 'M': '#7c4d2b', 'D': '#4a2e19' };
+  const chestSprite = [
+    "................",
+    "................",
+    "................",
+    "..MMMMMMMMMMMM..",
+    ".MYYYYYYYYYYYYM.",
+    ".MMMMMMMMMMMMMM.",
+    ".MDMDMDMDMDMDMD.",
+    ".YYYYYYBBYYYYYY.",
+    ".MYYYYYBBYYYYYM.",
+    ".MMMMMMMMMMMMMM.",
+    ".MDDDDDDDDDDDDM.",
+    ".MYYYYYYYYYYYYM.",
+    "..BBBBBBBBBBBB..",
+    "................",
+    "................",
+    "................"
+  ];
 
   const screen = document.getElementById('gameScreen');
   const wrap = document.getElementById('frierenWrap');
-  const canvas = document.getElementById('frierenCanvas');
-  const ctx = canvas.getContext('2d');
+  const frierenImg = document.getElementById('frierenImg');
 
   const chestWrap = document.getElementById('chestWrap');
   const chestCanvas = document.getElementById('chestCanvas');
   const chestCtx = chestCanvas.getContext('2d');
 
   const overlay = document.getElementById('transitionOverlay');
-  const travelCanvas = document.getElementById('travelCanvas');
-  const travelCtx = travelCanvas.getContext('2d');
   const travelText = document.getElementById('travelText');
   const travelBar = document.getElementById('travelBar');
 
   const debugLayer = document.getElementById('debugLayer');
   let debugOn = false;
 
-  let posX = 280, posY = 160;
-  let targetX = 280, targetY = 160;
+  const CHAR_SIZE = 96;
+  let posX = 240, posY = 140;
+  let targetX = 240, targetY = 140;
   let facing = 1;
   let walkTick = 0;
 
   let chestActive = true;
   let chestX = 400, chestY = 180;
   let chestCooldown = null;
-
   let isTraveling = false;
-  let travelAnimTimer = null;
 
-  function drawGrid(targetCtx, mode) {
-    targetCtx.clearRect(0, 0, 16, 16);
-    const grid = sprites[mode] || sprites.normal;
-    grid.forEach((row, y) => {
+  function drawChest() {
+    chestCtx.clearRect(0, 0, 16, 16);
+    chestSprite.forEach((row, y) => {
       [...row].forEach((ch, x) => {
         if (palette[ch]) {
-          targetCtx.fillStyle = palette[ch];
-          targetCtx.fillRect(x, y, 1, 1);
+          chestCtx.fillStyle = palette[ch];
+          chestCtx.fillRect(x, y, 1, 1);
         }
       });
     });
   }
 
-  // 檢查某個座標（以角色腳底為準）是否踩在禁行區裡
+  // 檢查腳底中心點是否踩在禁行區裡
   function isBlocked(px, py, mapId = state.map) {
     const m = maps[mapId];
     if (!m || !m.blocked || m.blocked.length === 0) return false;
     const w = screen.clientWidth || 640;
     const h = screen.clientHeight || 360;
-    const rx = (px + 24) / w;
-    const ry = (py + 44) / h;
+    const rx = (px + CHAR_SIZE / 2) / w;
+    const ry = (py + CHAR_SIZE - 8) / h;
     return m.blocked.some(b =>
       rx >= b.x && rx <= b.x + b.w &&
       ry >= b.y && ry <= b.y + b.h
     );
   }
 
-  // 繪製除錯用的紅色禁行區框
   function renderDebugBoxes() {
     debugLayer.innerHTML = '';
     const m = maps[state.map];
@@ -626,7 +542,7 @@
     document.getElementById('btn-debug').classList.toggle('active', debugOn);
     if (debugOn) {
       renderDebugBoxes();
-      document.getElementById('dialogue').textContent = '已顯示禁行區（紅框）。點擊畫面時 Console (F12) 會印出比例座標，方便微調！';
+      document.getElementById('dialogue').textContent = '已顯示禁行區（紅框）。點擊畫面時 Console (F12) 會印出比例座標！';
     }
   }
 
@@ -635,12 +551,11 @@
     const w = screen.clientWidth || 640;
     const h = screen.clientHeight || 360;
     if (randomSpot) {
-      // 最多嘗試 25 次，挑一個不在水上的位置生成寶箱
       let found = false;
       for (let i = 0; i < 25; i++) {
         const tx = 40 + Math.random() * (w - 100);
         const ty = 70 + Math.random() * (h - 130);
-        if (!isBlocked(tx, ty, mapId)) {
+        if (!isBlocked(tx - 28, ty - 60, mapId)) {
           chestX = tx;
           chestY = ty;
           found = true;
@@ -659,7 +574,7 @@
     chestWrap.style.top = `${chestY}px`;
     chestWrap.style.display = 'block';
     chestActive = true;
-    drawGrid(chestCtx, 'chest');
+    drawChest();
   }
 
   function openChest() {
@@ -688,12 +603,9 @@
   chestWrap.addEventListener('click', (e) => {
     e.stopPropagation();
     if (!chestActive || isTraveling) return;
-    if (state.mode === 'sleep' || state.mode === 'mimic') {
-      state.mode = 'normal';
-      drawGrid(ctx, 'normal');
-    }
-    targetX = chestX;
-    targetY = chestY;
+    state.mode = 'normal';
+    targetX = chestX + 20 - CHAR_SIZE / 2;
+    targetY = chestY + 34 - CHAR_SIZE;
     document.getElementById('dialogue').textContent = '「哦！有寶箱！一定不是寶箱怪吧！」';
   });
 
@@ -710,8 +622,10 @@
 
     const w = screen.clientWidth || 640;
     const h = screen.clientHeight || 360;
-    posX = (w - 48) * 0.42;
-    posY = (h - 48) * 0.65;
+    const sx = m.spawn ? m.spawn.rx : 0.42;
+    const sy = m.spawn ? m.spawn.ry : 0.50;
+    posX = sx * w - CHAR_SIZE / 2;
+    posY = sy * h - (CHAR_SIZE - 8);
     targetX = posX;
     targetY = posY;
 
@@ -738,26 +652,14 @@
     void travelBar.offsetWidth;
     travelBar.style.transition = 'width 1s linear';
 
-    let frame = 0;
-    drawGrid(travelCtx, 'walk1');
-    clearInterval(travelAnimTimer);
-    travelAnimTimer = setInterval(() => {
-      frame = 1 - frame;
-      drawGrid(travelCtx, frame === 0 ? 'walk1' : 'walk2');
-    }, 180);
-
     overlay.classList.add('show');
     requestAnimationFrame(() => {
       travelBar.style.width = '100%';
     });
 
-    setTimeout(() => {
-      applyMap(mapId);
-    }, 650);
-
+    setTimeout(() => { applyMap(mapId); }, 650);
     setTimeout(() => {
       overlay.classList.remove('show');
-      clearInterval(travelAnimTimer);
       isTraveling = false;
     }, 1250);
   }
@@ -768,17 +670,15 @@
     const clickX = e.clientX - rect.left;
     const clickY = e.clientY - rect.top;
 
-    // 除錯模式開啟時，印出點擊位置的比例座標（方便微調水面框）
     if (debugOn) {
       console.log(`[${state.map}] x: ${(clickX / screen.clientWidth).toFixed(2)}, y: ${(clickY / screen.clientHeight).toFixed(2)}`);
     }
 
-    const maxW = screen.clientWidth - 48;
-    const maxH = screen.clientHeight - 48;
-    const nx = Math.max(0, Math.min(maxW, clickX - 24));
-    const ny = Math.max(0, Math.min(maxH, clickY - 40));
+    const maxW = screen.clientWidth - CHAR_SIZE;
+    const maxH = screen.clientHeight - CHAR_SIZE;
+    const nx = Math.max(0, Math.min(maxW, clickX - CHAR_SIZE / 2));
+    const ny = Math.max(0, Math.min(maxH, clickY - (CHAR_SIZE - 8)));
 
-    // 如果點到水裡，就不移動並提示
     if (isBlocked(nx, ny)) {
       document.getElementById('dialogue').textContent = '「那裡是水耶，我不想弄濕袍子……」';
       return;
@@ -786,10 +686,7 @@
 
     targetX = nx;
     targetY = ny;
-    if (state.mode === 'sleep' || state.mode === 'mimic') {
-      state.mode = 'normal';
-      drawGrid(ctx, 'normal');
-    }
+    state.mode = 'normal';
   });
 
   const keys = {};
@@ -801,15 +698,15 @@
     const dist = Math.hypot(targetX - posX, targetY - posY);
     if (state.mode === 'normal' && dist < 3) {
       if (chestActive && Math.random() < 0.7) {
-        targetX = chestX;
-        targetY = chestY;
+        targetX = chestX + 20 - CHAR_SIZE / 2;
+        targetY = chestY + 34 - CHAR_SIZE;
         document.getElementById('dialogue').textContent = '「……那邊的寶箱，感覺有稀有魔導書呢。」';
       } else if (Math.random() < 0.55) {
-        const maxW = screen.clientWidth - 48;
-        const maxH = screen.clientHeight - 48;
+        const maxW = screen.clientWidth - CHAR_SIZE;
+        const maxH = screen.clientHeight - CHAR_SIZE;
         for (let i = 0; i < 15; i++) {
           const rx = Math.random() * maxW;
-          const ry = 30 + Math.random() * (maxH - 30);
+          const ry = Math.random() * maxH;
           if (!isBlocked(rx, ry)) {
             targetX = rx;
             targetY = ry;
@@ -822,8 +719,8 @@
 
   function gameLoop() {
     if (!isTraveling) {
-      const maxW = screen.clientWidth - 48;
-      const maxH = screen.clientHeight - 48;
+      const maxW = screen.clientWidth - CHAR_SIZE;
+      const maxH = screen.clientHeight - CHAR_SIZE;
       let dxKey = 0, dyKey = 0;
 
       if (keys['ArrowLeft'] || keys['a'] || keys['A']) dxKey -= 1;
@@ -834,10 +731,7 @@
       if (dxKey !== 0 || dyKey !== 0) {
         targetX = Math.max(0, Math.min(maxW, posX + dxKey * 12));
         targetY = Math.max(0, Math.min(maxH, posY + dyKey * 12));
-        if (state.mode === 'sleep' || state.mode === 'mimic') {
-          state.mode = 'normal';
-          drawGrid(ctx, 'normal');
-        }
+        state.mode = 'normal';
       }
 
       const dx = targetX - posX;
@@ -845,14 +739,15 @@
       const dist = Math.hypot(dx, dy);
       let isMoving = false;
 
-      if (dist > 2 && state.mode !== 'sleep' && state.mode !== 'mimic') {
+      if (dist > 2 && state.mode === 'normal') {
         const speed = 2.2;
         const nextX = posX + (dx / dist) * Math.min(speed, dist);
         const nextY = posY + (dy / dist) * Math.min(speed, dist);
 
-        // 分開檢查 X 與 Y，遇到水邊可以順暢滑行
-        const canX = !isBlocked(nextX, posY);
-        const canY = !isBlocked(posX, nextY);
+        // 防卡死機制：如果目前已經在禁行區內，允許往任意方向走出來
+        const currentlyBlocked = isBlocked(posX, posY);
+        const canX = currentlyBlocked || !isBlocked(nextX, posY);
+        const canY = currentlyBlocked || !isBlocked(posX, nextY);
 
         if (canX) posX = nextX;
         if (canY) posY = nextY;
@@ -869,17 +764,31 @@
         walkTick = 0;
       }
 
+      // 寶箱碰撞偵測（以腳底距離計算）
       if (chestActive && state.mode === 'normal') {
-        const distToChest = Math.hypot((posX + 24) - (chestX + 20), (posY + 24) - (chestY + 20));
-        if (distToChest < 28) {
+        const fx = posX + CHAR_SIZE / 2;
+        const fy = posY + CHAR_SIZE - 8;
+        const cx = chestX + 20;
+        const cy = chestY + 26;
+        if (Math.hypot(fx - cx, fy - cy) < 34) {
           openChest();
         }
       }
 
-      const bob = isMoving ? Math.abs(Math.sin(walkTick)) * -5 : 0;
       wrap.style.left = `${posX}px`;
       wrap.style.top = `${posY}px`;
-      canvas.style.transform = `translateY(${bob}px) scaleX(${facing})`;
+
+      if (state.mode === 'normal') {
+        frierenImg.className = '';
+        const bob = isMoving ? Math.abs(Math.sin(walkTick)) * -6 : 0;
+        frierenImg.style.transform = `translateY(${bob}px) scaleX(${facing})`;
+      } else if (state.mode === 'sleep') {
+        frierenImg.className = 'sleeping';
+        frierenImg.style.transform = '';
+      } else if (state.mode === 'mimic') {
+        frierenImg.className = 'mimic';
+        frierenImg.style.transform = '';
+      }
     }
 
     requestAnimationFrame(gameLoop);
@@ -914,13 +823,12 @@
       `Lv.${state.level} ${state.level >= 5 ? '千年的大魔法使' : '散步中的精靈'}`;
 
     if (msg) document.getElementById('dialogue').textContent = msg;
-    drawGrid(ctx, state.mode);
   }
 
   function triggerSparkle() {
-    canvas.classList.remove('sparkle');
-    void canvas.offsetWidth;
-    canvas.classList.add('sparkle');
+    frierenImg.classList.remove('sparkle');
+    void frierenImg.offsetWidth;
+    frierenImg.classList.add('sparkle');
   }
 
   function doAction(type) {
