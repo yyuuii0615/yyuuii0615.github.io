@@ -337,6 +337,83 @@
       to { transform: translate(var(--dx, 6px), -30px); opacity: 0; }
     }
 
+    /* 雨 */
+    #rainLayer {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 7;
+      opacity: 0;
+      transition: opacity 1.5s;
+      background-size: 128px 128px;
+      image-rendering: pixelated;
+      animation: rainFall 0.5s linear infinite;
+    }
+    #rainLayer.show { opacity: 1; }
+    @keyframes rainFall {
+      from { background-position: 0 0; }
+      to { background-position: -128px 256px; }
+    }
+
+    /* 物品 / 好感度 / 被吃次數 */
+    .info-line {
+      font-size: 12px;
+      color: #cbd5e1;
+      text-align: left;
+      line-height: 1.6;
+      margin-bottom: 12px;
+    }
+
+    /* 日記與魔法收集冊的視窗 */
+    .panel {
+      position: fixed;
+      inset: 0;
+      background: rgba(10, 12, 18, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+    }
+    .panel.show { display: flex; }
+    .panel-box {
+      background: #2b313f;
+      border: 4px solid #dce3ee;
+      max-width: 520px;
+      width: 100%;
+      max-height: 80vh;
+      display: flex;
+      flex-direction: column;
+    }
+    .panel-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 12px;
+      border-bottom: 2px solid #596780;
+      color: #ffe08a;
+      font-size: 15px;
+    }
+    .panel-head button {
+      background: #475569;
+      color: #fff;
+      border: 2px solid #cbd5e1;
+      padding: 3px 10px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .panel-body {
+      padding: 10px 14px;
+      overflow-y: auto;
+      text-align: left;
+      font-size: 13px;
+      line-height: 1.7;
+    }
+    .panel-body h3 { font-size: 13px; color: #a7d8de; margin: 8px 0 2px; }
+    .panel-body p { margin: 0 0 6px; }
+    .panel-body ul { margin: 4px 0; padding-left: 1.2em; }
+    .panel-body li.unknown { color: #64748b; }
+
     .dialogue {
       background: #1e222b;
       border: 2px solid #8fa1b8;
@@ -389,6 +466,10 @@
       border-color: #e9d5ff;
     }
     button.act-btn.potion:hover { background: #7e22ce; }
+    button.act-btn.scene { background: #166534; border-color: #bbf7d0; }
+    button.act-btn.scene:hover { background: #15803d; }
+    button.act-btn.book { background: #1e3a5f; border-color: #bfdbfe; }
+    button.act-btn.book:hover { background: #1d4ed8; }
     @media (max-width: 520px) {
       .actions { grid-template-columns: repeat(2, 1fr); }
     }
@@ -418,6 +499,9 @@
 
     <!-- 日夜色調 -->
     <div id="dayTint"></div>
+
+    <!-- 雨 -->
+    <div id="rainLayer"></div>
 
     <!-- 場景切換旅途動畫 -->
     <div id="transitionOverlay">
@@ -452,11 +536,25 @@
     <div>魔法經驗 <span id="expVal">0</span>%<div class="stat-bar"><div class="fill exp" id="expBar"></div></div></div>
   </div>
 
+  <div class="info-line" id="infoLine"></div>
+
   <div class="actions">
     <button class="act-btn" onclick="doAction('feed')">餵漢堡排</button>
     <button class="act-btn" onclick="doAction('sleep')">睡午覺</button>
     <button class="act-btn" onclick="doAction('read')">讀魔法書</button>
     <button class="act-btn potion" onclick="doAction('dissolve')">溶解衣服魔法</button>
+    <button class="act-btn scene" id="sceneBtn" onclick="doAction('scene')">摘花</button>
+    <button class="act-btn scene" onclick="doAction('share')">分享漢堡排</button>
+    <button class="act-btn book" onclick="openPanel('diary')">翻開日記</button>
+    <button class="act-btn book" onclick="openPanel('spells')">魔法收集冊</button>
+  </div>
+</div>
+
+<!-- 日記 / 魔法收集冊 視窗 -->
+<div class="panel" id="panel">
+  <div class="panel-box">
+    <div class="panel-head"><span id="panelTitle">養成日記</span><button onclick="closePanel()">闔上</button></div>
+    <div class="panel-body" id="panelBody"></div>
   </div>
 </div>
 
@@ -512,9 +610,24 @@
     }
   };
 
-  const defaultState = { hunger: 70, energy: 70, mood: 70, exp: 0, level: 1, mode: 'normal', map: 'village', day: 1, clock: 8 };
-  // 舊存檔沒有 day / clock，用預設值補上
+  // 「今天發生的事」的空白紀錄，午夜時會整理成一篇日記
+  function newToday() {
+    return { feed: 0, sleep: 0, read: 0, spells: [], flower: 0, crystal: 0, tablet: 0, pray: 0, share: 0, treasure: 0, eaten: 0, rain: false };
+  }
+  const defaultState = {
+    hunger: 70, energy: 70, mood: 70, exp: 0, level: 1, mode: 'normal', map: 'village', day: 1, clock: 8,
+    spells: [],                                // 已學會的魔法
+    items: { flower: 0, crystal: 0, coin: 0 }, // 撿到的東西
+    affinity: { dog: 0, slime: 0 },            // 同伴好感度
+    eaten: 0,                                  // 被寶箱怪吃掉的總次數
+    diary: [],                                 // 每天的日記
+    today: newToday()                          // 今天發生的事
+  };
+  // 舊存檔缺少的欄位用預設值補上
   let state = Object.assign({}, defaultState, JSON.parse(localStorage.getItem('frieren_save')) || {});
+  state.items = Object.assign({ flower: 0, crystal: 0, coin: 0 }, state.items);
+  state.affinity = Object.assign({ dog: 0, slime: 0 }, state.affinity);
+  state.today = Object.assign(newToday(), state.today);
   if (!maps[state.map]) state.map = 'village';
 
   const spells = [
@@ -523,7 +636,13 @@
     "讓熱茶保持溫熱的魔法",
     "變出花田的魔法",
     "把銅像擦亮亮的魔法",
-    "只把衣服溶解的魔法"
+    "只把衣服溶解的魔法",
+    "讓麵包烤得剛剛好的魔法",
+    "把打結的線解開的魔法",
+    "讓石頭在水面多彈三下的魔法",
+    "讓鞋帶自己綁好的魔法",
+    "讓枕頭永遠是涼的那一面的魔法",
+    "找回書籤夾在哪一頁的魔法"
   ];
 
   const palette = {
@@ -750,6 +869,10 @@
   let chestActive = false;           // 一開始沒有寶箱，等倒數結束才出現
   let chestX = 400, chestY = 180;
   let chestTimer = CHEST_INTERVAL;   // 距離下一個寶箱出現還有幾秒
+  let chestIsMimic = false;          // 這個寶箱是不是寶箱怪（出現時就決定）
+  let chestSniffed = false;          // 小狗聞過了沒
+  let chestWarned = false;           // 小狗已經警告這是寶箱怪
+  let chestWarnT = 0;                // 被識破的寶箱怪還有幾秒溜走
 
   let isTraveling = false;
   let travelAnimTimer = null;
@@ -862,15 +985,21 @@
     chestActive = false;
     chestWrap.style.display = 'none';
 
-    if (Math.random() < MIMIC_CHANCE) {
+    if (chestIsMimic) {
       state.mode = 'mimic';
       state.mood -= 10;
       state.energy -= 5;
-      saveAndRender('「好黑啊！好可怕啊！快拉我出去！」（果然是寶箱怪…）');
+      state.eaten += 1;
+      state.today.eaten += 1;
+      let msg = `「好黑啊！好可怕啊！快拉我出去！」（果然是寶箱怪…第 ${state.eaten} 次）`;
+      const got = EATEN_TITLES.find(t => t[0] === state.eaten);
+      if (got) msg += `獲得稱號〔${got[1]}〕！`;
+      saveAndRender(msg);
     } else {
       state.mode = 'normal';
       state.exp += 40;
       state.mood += 25;
+      state.today.treasure += 1;
       saveAndRender('「你看，真的是稀有魔導書！1% 的機率被我抽到了！」');
     }
 
@@ -915,6 +1044,8 @@
     if (chestActive) spawnChest(mapId, false);
     else chestWrap.style.display = 'none';
     rerollCompanions();
+    updateSceneButton();
+    updateRainLayer();
     saveAndRender(m.quote);
     renderClock();
   }
@@ -999,7 +1130,8 @@
     if (isTraveling) return;
     const dist = Math.hypot(targetX - posX, targetY - posY);
     if (state.mode === 'normal' && dist < 3) {
-      if (chestActive && Math.random() < 0.7) {
+      // 心情太差、或小狗已經警告是寶箱怪時，不會自己走向寶箱
+      if (chestActive && !chestWarned && state.mood >= 20 && Math.random() < 0.7) {
         targetX = chestX;
         targetY = chestY;
         document.getElementById('dialogue').textContent = '「……那邊的寶箱，感覺有稀有魔導書呢。」';
@@ -1058,7 +1190,7 @@
       let isMoving = false;
 
       if (dist > 2 && state.mode !== 'sleep' && state.mode !== 'mimic') {
-        const speed = 2.2;
+        const speed = moveSpeed(); // 太餓或太累會走得比較慢
         const nextX = posX + (dx / dist) * Math.min(speed, dist);
         const nextY = posY + (dy / dist) * Math.min(speed, dist);
 
@@ -1112,15 +1244,7 @@
 
     localStorage.setItem('frieren_save', JSON.stringify(state));
 
-    document.getElementById('hungerVal').textContent = state.hunger;
-    document.getElementById('energyVal').textContent = state.energy;
-    document.getElementById('moodVal').textContent = state.mood;
-    document.getElementById('expVal').textContent = state.exp;
-
-    document.getElementById('hungerBar').style.width = state.hunger + '%';
-    document.getElementById('energyBar').style.width = state.energy + '%';
-    document.getElementById('moodBar').style.width = state.mood + '%';
-    document.getElementById('expBar').style.width = state.exp + '%';
+    renderStats();
 
     document.getElementById('levelText').textContent =
       `Lv.${state.level} ${state.level >= 5 ? '千年的大魔法使' : '散步中的精靈'}`;
@@ -1140,12 +1264,14 @@
     if (type === 'feed') {
       state.mode = 'normal';
       playActionFx('feed');
+      state.today.feed += 1;
       state.hunger += 20;
       state.mood += 10;
       saveAndRender('「這個漢堡排，比想像中還好吃呢。」');
     } else if (type === 'sleep') {
       state.mode = 'sleep';
       playActionFx('sleep');
+      state.today.sleep += 1;
       targetX = posX;
       targetY = posY;
       state.energy += 25;
@@ -1157,22 +1283,45 @@
         saveAndRender('「好睏，看不下去魔導書了……」');
         return;
       }
+      if (state.mood < 20) {
+        saveAndRender('（心情太差，什麼都讀不進去……先做點開心的事吧。）');
+        return;
+      }
       playActionFx('read');
       state.energy -= 10;
       state.exp += 25;
       state.mood += 15;
-      const spell = spells[Math.floor(Math.random() * spells.length)];
+      state.today.read += 1;
+      // 還沒學過的魔法比較容易翻到
+      const unknown = spells.filter(s => !state.spells.includes(s));
+      const pool = (unknown.length > 0 && Math.random() < 0.7) ? unknown : spells;
+      const spell = pool[Math.floor(Math.random() * pool.length)];
+      const isNew = !state.spells.includes(spell);
+      let tag = '（這個已經學過了，當作複習。）';
+      if (isNew) {
+        state.spells.push(spell);
+        state.today.spells.push(spell);
+        state.exp += 10;
+        tag = `（魔法收集冊 ${state.spells.length} / ${spells.length}）`;
+        if (state.spells.length === spells.length) tag += '全部收集完成！';
+      }
       if (spell === '只把衣服溶解的魔法') {
         triggerSparkle();
-        saveAndRender('學會了「只把衣服溶解的魔法」！費倫：『芙莉蓮大人，這是什麼變態藥水啊……』');
+        saveAndRender('學會了「只把衣服溶解的魔法」！費倫：『芙莉蓮大人，這是什麼變態藥水啊……』' + tag);
+      } else if (isNew) {
+        saveAndRender(`「學會了『${spell}』！」${tag}`);
       } else {
-        saveAndRender(`「學會了『${spell}』！」`);
+        saveAndRender(`（重讀了『${spell}』。）${tag}`);
       }
     } else if (type === 'dissolve') {
       state.mode = 'normal';
       state.mood += 15;
       triggerSparkle();
       saveAndRender('芙莉蓮拿出了「只把衣服溶解的魔法」藥水……費倫：『快收起來啦！要是送給修塔爾克怎麼辦！』');
+    } else if (type === 'scene') {
+      doSceneAction();
+    } else if (type === 'share') {
+      shareMeal();
     }
   }
 
@@ -1211,27 +1360,97 @@
     const chestTxt = chestActive
       ? '寶箱出現了'
       : `下一個寶箱 ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
-    clockText.textContent = `第 ${state.day} 天 ${hh}:${mm} ${phaseName(state.clock)}｜${chestTxt}`;
+    const weatherTxt = raining ? '下雨' : '晴';
+    clockText.textContent = `第 ${state.day} 天 ${hh}:${mm} ${phaseName(state.clock)}｜${weatherTxt}｜${chestTxt}`;
 
+    const indoor = maps[state.map].indoor;
     let c = tintAt(state.clock);
-    if (maps[state.map].indoor) c = c.map(v => Math.round((v + 255) / 2));
+    if (indoor) c = c.map(v => Math.round((v + 255) / 2));
+    if (raining && !indoor) c = c.map((v, i) => Math.round(v * [0.78, 0.82, 0.9][i])); // 下雨時畫面暗一點
     dayTint.style.background = `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
   }
 
-  // 每一格畫面都會呼叫：推進時間、寶箱倒數、同伴
+  // 每一格畫面都會呼叫：推進時間、數值變化、天氣、寶箱倒數、同伴
   function tickWorld(dt) {
+    // --- 時間 ---
     state.clock += dt * 24 / DAY_SECONDS;
     if (state.clock >= 24) {
       state.clock -= 24;
+      writeDiary(); // 把昨天的事寫進日記
       state.day += 1;
-      document.getElementById('dialogue').textContent = `過了午夜，現在是第 ${state.day} 天。`;
+      document.getElementById('dialogue').textContent = `過了午夜，現在是第 ${state.day} 天。昨天的事已經寫進日記了。`;
     }
 
+    // --- 數值隨時間變化 ---
+    const indoor = maps[state.map].indoor;
+    const sleeping = state.mode === 'sleep';
+    const night = state.clock >= 19.3 || state.clock < 6;
+    state.hunger -= dt / (sleeping ? 12 : 6);                 // 睡覺時比較不會餓
+    if (sleeping) state.energy += dt / (night ? 0.8 : 1.5);   // 睡覺回復活力，晚上睡效果更好
+    else state.energy -= dt / 9;
+    let moodLoss = dt / 12;
+    if (state.hunger < 20) moodLoss *= 2;                     // 餓肚子心情掉得快
+    if (raining && !indoor) moodLoss *= 2;                    // 在外面淋雨心情掉得快
+    state.mood -= moodLoss;
+    state.hunger = clamp(state.hunger);
+    state.energy = clamp(state.energy);
+    state.mood = clamp(state.mood);
+    if (sleeping && state.energy >= 100) {
+      state.mode = 'normal';
+      drawGrid(ctx, 'normal');
+      document.getElementById('dialogue').textContent = '（睡飽了，精神很好。）';
+    }
+
+    // --- 天氣 ---
+    weatherTimer -= dt;
+    if (weatherTimer <= 0) {
+      raining = !raining;
+      weatherTimer = raining ? 40 + Math.random() * 30 : 70 + Math.random() * 60;
+      if (raining) state.today.rain = true;
+      updateRainLayer();
+      renderClock();
+      if (!isTraveling && state.mode === 'normal') {
+        document.getElementById('dialogue').textContent = !raining
+          ? '（雨停了。）'
+          : indoor ? '（洞穴外面好像下雨了，這裡淋不到。）' : '（下雨了。在外面淋雨心情會變差，可以去洞穴躲雨。）';
+      }
+    }
+
+    // --- 寶箱：每 60 秒出現一次 ---
     if (!chestActive) {
       chestTimer -= dt;
       if (chestTimer <= 0 && !isTraveling) {
+        chestIsMimic = Math.random() < MIMIC_CHANCE;
+        chestSniffed = false;
+        chestWarned = false;
         spawnChest(state.map, true);
         document.getElementById('dialogue').textContent = '（不知道什麼時候，那邊多了一個寶箱……）';
+      }
+    } else if (chestWarned) {
+      // 被小狗識破的寶箱怪，過一陣子會自己溜走
+      chestWarnT -= dt;
+      if (chestWarnT <= 0) {
+        chestActive = false;
+        chestWarned = false;
+        chestWrap.style.display = 'none';
+        chestTimer = CHEST_INTERVAL;
+        document.getElementById('dialogue').textContent = '（被識破的寶箱怪悄悄溜走了。）';
+      }
+    }
+
+    // --- 場景動作的冷卻 ---
+    if (sceneCd > 0) sceneCd -= dt;
+
+    // --- 數值太低時的提醒 ---
+    hintTimer -= dt;
+    if (hintTimer <= 0) {
+      hintTimer = 25;
+      if (!isTraveling && state.mode === 'normal') {
+        let hint = '';
+        if (state.hunger < 20) hint = '（肚子咕嚕咕嚕叫，走路都變慢了。該吃點東西了。）';
+        else if (state.energy < 15) hint = '（眼皮好重，腳步也變慢了……該睡午覺了。）';
+        else if (state.mood < 20) hint = '（提不起勁。摘朵花、或找同伴玩一下吧。）';
+        if (hint) document.getElementById('dialogue').textContent = hint;
       }
     }
 
@@ -1241,6 +1460,7 @@
     if (hudTimer <= 0) {
       hudTimer = 0.5;
       renderClock();
+      renderStats();
     }
   }
 
@@ -1249,6 +1469,7 @@
     {
       name: '橘色小狗 修塔克爾',
       sprite: 'dog',
+      key: 'dog',
       lines: [
         '「汪！」（尾巴搖個不停）',
         '「汪汪！」（嘴裡叼著一把斧頭，尾巴搖個不停）',
@@ -1258,6 +1479,7 @@
     {
       name: '紫色史萊姆 倫費',
       sprite: 'slime',
+      key: 'slime',
       lines: [
         '「噗嚕。」（輕輕彈了一下）',
         '「噗嚕噗嚕……」（慢慢攤成扁扁的一灘，又彈回來）',
@@ -1283,6 +1505,9 @@
     c.x = 0;
     c.y = 0;
     c.timer = 8 + Math.random() * 20; // 幾秒後出現 / 離開
+    c.followT = 0;    // 還會跟著主角走幾秒
+    c.fed = false;    // 這次出現已經吃過漢堡排了沒
+    c.perk = false;   // 這次出現已經給過好感度獎勵了沒
     el.addEventListener('click', (e) => {
       e.stopPropagation(); // 點同伴不會讓主角走過去
       greet(c);
@@ -1304,6 +1529,9 @@
         c.el.classList.add('show');
         c.active = true;
         c.greeted = false;
+        c.fed = false;
+        c.perk = false;
+        c.followT = 0;
         c.timer = 25 + Math.random() * 25; // 停留 25 ~ 50 秒
         return;
       }
@@ -1314,6 +1542,7 @@
   function hideCompanion(c) {
     c.el.classList.remove('show');
     c.active = false;
+    c.followT = 0;
     c.timer = 20 + Math.random() * 40; // 20 ~ 60 秒後再出現
   }
 
@@ -1325,28 +1554,104 @@
     });
   }
 
-  function greet(c) {
-    if (!c.active || isTraveling) return;
-    if (!c.greeted) state.mood += 3; // 每次出現只加一次心情
-    c.greeted = true;
-    const line = c.lines[Math.floor(Math.random() * c.lines.length)];
-    saveAndRender(`${c.name}：${line}`);
+  function hop(c) {
     c.el.classList.remove('hop');
     void c.el.offsetWidth;
     c.el.classList.add('hop');
   }
 
+  function greet(c) {
+    if (!c.active || isTraveling) return;
+    if (!c.greeted) state.mood += 3; // 每次出現只加一次心情
+    c.greeted = true;
+    const love = state.affinity[c.key];
+    let extra = '';
+    if (love >= 3) {
+      c.followT = 20; // 好感度 3 以上：跟著主角走 20 秒
+      extra += '（決定跟著你走一會兒）';
+    }
+    if (c.key === 'slime' && love >= 5 && !c.perk) {
+      c.perk = true; // 好感度 5 以上的史萊姆：每次出現幫忙按摩一次
+      state.energy += 10;
+      extra += '（用軟軟的身體幫你按摩，活力 +10）';
+    }
+    const line = c.lines[Math.floor(Math.random() * c.lines.length)];
+    saveAndRender(`${c.name}：${line}${extra}`);
+    hop(c);
+  }
+
+  // 把漢堡排分給最近的同伴，提升好感度
+  function shareMeal() {
+    const dist = c => Math.hypot(c.x - posX, c.y - posY);
+    const near = companions.filter(c => c.active).sort((a, b) => dist(a) - dist(b))[0];
+    if (!near) {
+      saveAndRender('（附近沒有同伴。等小狗或史萊姆出現再分給牠們吧。）');
+      return;
+    }
+    if (near.fed) {
+      saveAndRender(`（${near.name}已經吃飽了，下次出現再分給牠吧。）`);
+      return;
+    }
+    near.fed = true;
+    state.affinity[near.key] += 1;
+    state.mood += 8;
+    state.today.share += 1;
+    hop(near);
+    fxAt(near.el, '♥', '#f472b6');
+    const love = state.affinity[near.key];
+    let msg = `（把漢堡排分給了${near.name}。好感度 ♥${love}）`;
+    if (love === 3) msg += '（之後跟牠打招呼，牠會跟著你走一會兒）';
+    if (love === 5) msg += near.key === 'dog' ? '（之後牠會幫你聞出哪個寶箱是寶箱怪）' : '（之後牠每次出現都會幫你按摩、恢復活力）';
+    saveAndRender(msg);
+  }
+
   function tickCompanions(dt) {
     companions.forEach(c => {
       c.timer -= dt;
+      if (c.followT > 0) c.timer = Math.max(c.timer, 2); // 跟著走的時候不會突然離開
       if (c.timer <= 0 && !isTraveling) {
         if (c.active) hideCompanion(c);
         else showCompanion(c);
       }
+      if (!c.active || isTraveling) return;
+
       // 主角走到旁邊會自動打招呼
-      if (c.active && !c.greeted && !isTraveling && state.mode === 'normal') {
+      if (!c.greeted && state.mode === 'normal') {
         const d = Math.hypot((posX + 24) - (c.x + 20), (posY + 24) - (c.y + 20));
         if (d < 34) greet(c);
+      }
+
+      // 好感度夠高時跟著主角走（不會踩進水裡）
+      if (c.followT > 0) {
+        c.followT -= dt;
+        const tx = posX + 4 - facing * (c.key === 'dog' ? 36 : 64);
+        const ty = posY + 8;
+        const dx = tx - c.x, dy = ty - c.y, d = Math.hypot(dx, dy);
+        if (d > 6) {
+          const step = Math.min(d, 110 * dt);
+          const nx = c.x + (dx / d) * step, ny = c.y + (dy / d) * step;
+          if (!isBlocked(nx - 4, ny - 6)) {
+            c.x = nx;
+            c.y = ny;
+            c.el.style.left = `${nx}px`;
+            c.el.style.top = `${ny}px`;
+          }
+        }
+      }
+
+      // 好感度 5 以上的小狗會幫忙聞出寶箱怪
+      if (c.key === 'dog' && state.affinity.dog >= 5 && chestActive && !chestSniffed) {
+        chestSniffed = true;
+        hop(c);
+        if (chestIsMimic) {
+          chestWarned = true;
+          chestWarnT = 30;
+          targetX = posX;
+          targetY = posY;
+          document.getElementById('dialogue').textContent = `（${c.name}對著寶箱低吼——那個是寶箱怪！別靠近，30 秒後牠會自己溜走。）`;
+        } else {
+          document.getElementById('dialogue').textContent = `（${c.name}對著寶箱搖尾巴——這個是真的寶箱！）`;
+        }
       }
     });
   }
@@ -1388,6 +1693,212 @@
       fxText('Z', '#a7d8de', 0, 10);
     }
   }
+
+  // 在某個元素上方冒出文字（給同伴用）
+  function fxAt(el, txt, color) {
+    const s = document.createElement('span');
+    s.className = 'fx-text';
+    s.textContent = txt;
+    s.style.color = color;
+    s.style.left = '14px';
+    el.appendChild(s);
+    setTimeout(() => s.remove(), 1400);
+  }
+
+  // ===== 數值顯示與後果 =====
+  const infoLine = document.getElementById('infoLine');
+
+  // 被寶箱怪吃掉的次數稱號（次數由多到少排）
+  const EATEN_TITLES = [
+    [50, '傳說中的寶箱試吃員'],
+    [25, '寶箱怪認證的老主顧'],
+    [10, '寶箱怪的常客'],
+    [5, '學不乖的開箱人'],
+    [1, '第一次被吃就上手']
+  ];
+  function eatenTitle(n) {
+    const t = EATEN_TITLES.find(t => n >= t[0]);
+    return t ? t[1] : '';
+  }
+
+  function renderStats() {
+    [['hunger', 'hungerVal', 'hungerBar'], ['energy', 'energyVal', 'energyBar'], ['mood', 'moodVal', 'moodBar'], ['exp', 'expVal', 'expBar']]
+      .forEach(([key, valId, barId]) => {
+        const n = Math.round(state[key]);
+        document.getElementById(valId).textContent = n;
+        document.getElementById(barId).style.width = Math.min(100, n) + '%';
+      });
+    const title = eatenTitle(state.eaten);
+    infoLine.textContent =
+      `花 ${state.items.flower}｜結晶 ${state.items.crystal}｜古幣 ${state.items.coin}｜` +
+      `小狗 ♥${state.affinity.dog}｜史萊姆 ♥${state.affinity.slime}｜` +
+      `被寶箱怪吃掉 ${state.eaten} 次` + (title ? `〔${title}〕` : '');
+  }
+
+  // 太餓或太累時走得比較慢
+  function moveSpeed() {
+    let s = 2.2;
+    if (state.hunger < 20) s *= 0.6;
+    if (state.energy < 15) s *= 0.7;
+    return s;
+  }
+  let hintTimer = 20;
+
+  // ===== 雨天 =====
+  const rainLayer = document.getElementById('rainLayer');
+  let raining = false;
+  let weatherTimer = 45 + Math.random() * 45; // 幾秒後變天
+
+  // 用程式畫一張可以重複拼接的雨絲圖
+  (function makeRainTexture() {
+    const c = document.createElement('canvas');
+    c.width = 64;
+    c.height = 64;
+    const g = c.getContext('2d');
+    g.fillStyle = 'rgba(205, 225, 255, 0.8)';
+    for (let i = 0; i < 20; i++) {
+      const x = Math.floor(Math.random() * 64), y = Math.floor(Math.random() * 64);
+      g.fillRect(x, y, 1, 2);
+      g.fillRect((x + 63) % 64, (y + 2) % 64, 1, 2);
+    }
+    rainLayer.style.backgroundImage = `url(${c.toDataURL()})`;
+  })();
+
+  // 洞穴裡看不到雨
+  function updateRainLayer() {
+    rainLayer.classList.toggle('show', raining && !maps[state.map].indoor);
+  }
+
+  // ===== 每個場景專屬的動作 =====
+  const sceneBtn = document.getElementById('sceneBtn');
+  let sceneCd = 0; // 冷卻秒數，避免連按
+
+  const sceneActions = {
+    village: {
+      label: '摘花',
+      run() {
+        state.items.flower += 1;
+        state.mood += 8;
+        state.today.flower += 1;
+        fxText('✿', '#f9a8d4', 0, 0);
+        return '（在草地上摘了一朵花，心情好了一點。花可以帶去教堂。）';
+      }
+    },
+    cave: {
+      label: '採結晶',
+      run() {
+        if (state.energy < 10) return '（太累了，敲不動結晶。）';
+        state.energy -= 8;
+        state.items.crystal += 1;
+        state.exp += 10;
+        state.today.crystal += 1;
+        fxText('◆', '#7dd3fc', 0, 0);
+        return '（敲下一小塊發亮的結晶。魔法經驗 +10）';
+      }
+    },
+    church: {
+      label: '獻花',
+      run() {
+        state.today.pray += 1;
+        if (state.items.flower > 0) {
+          state.items.flower -= 1;
+          state.mood += 20;
+          state.exp += 5;
+          fxText('✿', '#f9a8d4', 0, 0);
+          return '（把一朵花輕輕放在教堂前。心情平靜了許多。）';
+        }
+        state.mood += 6;
+        state.energy += 6;
+        return '（在教堂旁靜靜坐了一會兒。從草地帶花來的話可以獻花。）';
+      }
+    },
+    ruins: {
+      label: '調查石碑',
+      run() {
+        if (state.energy < 12) return '（太累了，石碑上的字都在晃。）';
+        state.energy -= 10;
+        state.exp += 15;
+        state.today.tablet += 1;
+        fxText('✦', '#ffe08a', 0, 0);
+        if (Math.random() < 0.3) {
+          state.items.coin += 1;
+          return '（在石碑底下發現一枚古代硬幣！魔法經驗 +15）';
+        }
+        return '（抄下石碑上的古代文字。魔法經驗 +15）';
+      }
+    }
+  };
+
+  function updateSceneButton() {
+    sceneBtn.textContent = sceneActions[state.map].label;
+  }
+
+  function doSceneAction() {
+    if (state.mode !== 'normal') {
+      saveAndRender('（現在沒辦法做這件事。）');
+      return;
+    }
+    if (sceneCd > 0) {
+      saveAndRender(`（這裡暫時沒什麼可做的了，${Math.ceil(sceneCd)} 秒後再試試。）`);
+      return;
+    }
+    sceneCd = 12;
+    saveAndRender(sceneActions[state.map].run());
+  }
+
+  // ===== 日記 =====
+  function composeDiary(t) {
+    const parts = [];
+    if (t.feed) parts.push(`吃了 ${t.feed} 次漢堡排`);
+    if (t.sleep) parts.push(`睡了 ${t.sleep} 次午覺`);
+    if (t.read) parts.push(`讀了 ${t.read} 次魔法書`);
+    if (t.spells.length) parts.push('學會了' + t.spells.map(s => `「${s}」`).join('、'));
+    if (t.flower) parts.push(`摘了 ${t.flower} 朵花`);
+    if (t.crystal) parts.push(`採了 ${t.crystal} 塊結晶`);
+    if (t.tablet) parts.push(`調查了 ${t.tablet} 次石碑`);
+    if (t.pray) parts.push(`去了 ${t.pray} 次教堂`);
+    if (t.share) parts.push(`把漢堡排分給同伴 ${t.share} 次`);
+    if (t.treasure) parts.push(`從寶箱找到 ${t.treasure} 本魔導書`);
+    if (t.eaten) parts.push(`被寶箱怪吃掉 ${t.eaten} 次`);
+    let text = parts.length ? parts.join('，') + '。' : '什麼特別的事也沒發生，很平靜的一天。';
+    if (t.rain) text += '這天下過雨。';
+    return text;
+  }
+
+  // 午夜時把今天寫成一篇日記（最多保留 30 天）
+  function writeDiary() {
+    state.diary.push({ day: state.day, text: composeDiary(state.today) });
+    if (state.diary.length > 30) state.diary.shift();
+    state.today = newToday();
+  }
+
+  // ===== 日記與魔法收集冊的視窗 =====
+  const panel = document.getElementById('panel');
+  const panelTitle = document.getElementById('panelTitle');
+  const panelBody = document.getElementById('panelBody');
+
+  function openPanel(kind) {
+    if (kind === 'diary') {
+      panelTitle.textContent = '養成日記';
+      let html = `<h3>第 ${state.day} 天（今天，還沒寫完）</h3><p>${composeDiary(state.today)}</p>`;
+      for (let i = state.diary.length - 1; i >= 0; i--) {
+        html += `<h3>第 ${state.diary[i].day} 天</h3><p>${state.diary[i].text}</p>`;
+      }
+      panelBody.innerHTML = html;
+    } else {
+      panelTitle.textContent = `魔法收集冊（${state.spells.length} / ${spells.length}）`;
+      panelBody.innerHTML = '<ul>' + spells.map(s =>
+        state.spells.includes(s) ? `<li>${s}</li>` : '<li class="unknown">？？？（還沒學會）</li>'
+      ).join('') + '</ul><p>讀魔法書有機會學到新的魔法。</p>';
+    }
+    panel.classList.add('show');
+  }
+  function closePanel() {
+    panel.classList.remove('show');
+  }
+  panel.addEventListener('click', (e) => {
+    if (e.target === panel) closePanel(); // 點視窗外面也能關掉
+  });
 
   // 睡著的期間會一直冒出 Z
   setInterval(() => {
