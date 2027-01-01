@@ -28,7 +28,7 @@
       text-align: center;
     }
     h1 { font-size: 22px; margin: 0 0 4px; color: #a7d8de; }
-    .level-badge { font-size: 13px; color: #ffe08a; margin-bottom: 10px; }
+    .level-badge { font-size: 13px; color: #ffe08a; margin-bottom: 4px; }
 
     .map-nav {
       display: flex;
@@ -255,6 +255,88 @@
       50% { filter: brightness(1.5) drop-shadow(0 0 8px #f472b6); }
     }
 
+    /* 時間列 */
+    .clock-line { font-size: 12px; color: #cbd5e1; margin-bottom: 10px; }
+
+    /* 日夜色調（蓋在整個場景上） */
+    #dayTint {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 6;
+      mix-blend-mode: multiply;
+      background: #ffffff;
+      transition: background 1s linear;
+    }
+
+    /* 隨機出現的同伴 */
+    .companion {
+      position: absolute;
+      width: 40px;
+      height: 40px;
+      z-index: 4;
+      cursor: pointer;
+      opacity: 0;
+      transform: scale(0.6);
+      transition: opacity 0.4s, transform 0.4s;
+      pointer-events: none;
+    }
+    .companion.show { opacity: 1; transform: scale(1); pointer-events: auto; }
+    .companion canvas {
+      image-rendering: pixelated;
+      width: 40px;
+      height: 40px;
+      position: relative;
+      animation: compBob 1.6s infinite ease-in-out;
+    }
+    .companion.hop canvas { animation: compHop 0.5s ease; }
+    @keyframes compBob {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-2px); }
+    }
+    @keyframes compHop {
+      0%, 100% { transform: translateY(0); }
+      40% { transform: translateY(-10px); }
+    }
+
+    /* 餵食 / 讀書 / 睡覺的小動畫 */
+    #fxLayer { position: absolute; inset: 0; pointer-events: none; }
+    .fx-item {
+      position: absolute;
+      left: 50%;
+      top: -30px;
+      width: 32px;
+      height: 32px;
+      margin-left: -16px;
+      image-rendering: pixelated;
+    }
+    .fx-eat { animation: fxEat 1.4s ease forwards; }
+    @keyframes fxEat {
+      0% { transform: translateY(-10px) scale(0); opacity: 0; }
+      20% { transform: translateY(0) scale(1.15); opacity: 1; }
+      35%, 60% { transform: translateY(0) scale(1); opacity: 1; }
+      100% { transform: translateY(18px) scale(0); opacity: 0; }
+    }
+    .fx-read { animation: fxRead 1.8s ease forwards; }
+    @keyframes fxRead {
+      0% { transform: translateY(8px) scale(0.6); opacity: 0; }
+      20% { transform: translateY(0) scale(1); opacity: 1; }
+      50% { transform: translateY(-4px) scale(1); opacity: 1; }
+      80% { transform: translateY(0) scale(1); opacity: 1; }
+      100% { transform: translateY(-8px) scale(1); opacity: 0; }
+    }
+    .fx-text {
+      position: absolute;
+      top: -8px;
+      font-size: 15px;
+      text-shadow: 1px 1px 0 #000, -1px 1px 0 #000, 1px -1px 0 #000, -1px -1px 0 #000;
+      animation: fxFloat 1.4s ease-out forwards;
+    }
+    @keyframes fxFloat {
+      from { transform: translate(0, 0); opacity: 1; }
+      to { transform: translate(var(--dx, 6px), -30px); opacity: 0; }
+    }
+
     .dialogue {
       background: #1e222b;
       border: 2px solid #8fa1b8;
@@ -317,6 +399,7 @@
 <div class="game-box">
   <h1>像素芙莉蓮</h1>
   <div class="level-badge" id="levelText">Lv.1 散步中的精靈</div>
+  <div class="clock-line" id="clockText">第 1 天 08:00 白天</div>
 
   <div class="map-nav">
     <button class="map-btn active" id="btn-village" onclick="travelTo('village')">村莊草地</button>
@@ -333,6 +416,9 @@
     <!-- 除錯顯示層（用來檢查水面禁行區） -->
     <div id="debugLayer"></div>
 
+    <!-- 日夜色調 -->
+    <div id="dayTint"></div>
+
     <!-- 場景切換旅途動畫 -->
     <div id="transitionOverlay">
       <div class="travel-stage">
@@ -344,7 +430,7 @@
     </div>
 
     <!-- 場景內的寶箱怪 -->
-    <div id="chestWrap" title="點擊讓芙莉蓮走過去開寶箱">
+    <div id="chestWrap" title="點擊讓芙莉蓮走過去開寶箱" style="display:none">
       <div class="shadow"></div>
       <canvas id="chestCanvas" width="16" height="16"></canvas>
     </div>
@@ -353,6 +439,7 @@
     <div id="frierenWrap">
       <div class="shadow"></div>
       <canvas id="frierenCanvas" width="16" height="16"></canvas>
+      <div id="fxLayer"></div>
     </div>
   </div>
 
@@ -374,6 +461,11 @@
 </div>
 
 <script>
+  // ===== 可以自己調整的設定 =====
+  const CHEST_INTERVAL = 60;  // 寶箱每隔幾秒出現一次
+  const MIMIC_CHANCE = 0.5;   // 寶箱是寶箱怪的機率（0 ~ 1）
+  const DAY_SECONDS = 240;    // 現實幾秒 = 遊戲裡的一天（240 秒 = 4 分鐘）
+
   const maps = {
     village: {
       name: '村莊草地',
@@ -388,6 +480,7 @@
     },
     cave: {
       name: '晶瑩洞穴',
+      indoor: true, // 洞穴裡的日夜色調比較淡
       bg: 'cave.png',
       quote: '「這裡的魔力結晶好漂亮，深處果然藏著寶箱呢。」',
       chestPos: { rx: 0.22, ry: 0.62 },
@@ -419,8 +512,9 @@
     }
   };
 
-  const defaultState = { hunger: 70, energy: 70, mood: 70, exp: 0, level: 1, mode: 'normal', map: 'village' };
-  let state = JSON.parse(localStorage.getItem('frieren_save')) || defaultState;
+  const defaultState = { hunger: 70, energy: 70, mood: 70, exp: 0, level: 1, mode: 'normal', map: 'village', day: 1, clock: 8 };
+  // 舊存檔沒有 day / clock，用預設值補上
+  let state = Object.assign({}, defaultState, JSON.parse(localStorage.getItem('frieren_save')) || {});
   if (!maps[state.map]) state.map = 'village';
 
   const spells = [
@@ -436,7 +530,11 @@
     '.': null,
     'W': '#e6eef2', 'S': '#f7dcc8', 'G': '#4ec9a0',
     'B': '#1f2937', 'L': '#fefefe', 'Y': '#e0b84c',
-    'R': '#d94848', 'M': '#7c4d2b', 'D': '#4a2e19'
+    'R': '#d94848', 'M': '#7c4d2b', 'D': '#4a2e19',
+    // 同伴與小動畫用的顏色
+    'O': '#e8893a', 'o': '#b5602a', 'C': '#fff3dc', 'T': '#2f9e8f',
+    'U': '#5fa8e8', 'u': '#3a78b8', 'K': '#2b2233',
+    'P': '#a678e8', 'p': '#7a4fc0', 'V': '#d9c2ff'
   };
 
   const sprites = {
@@ -547,6 +645,82 @@
       "................",
       "................",
       "................"
+    ],
+    // 餵食動畫：盤子上的漢堡排
+    meal: [
+      "................",
+      "................",
+      "................",
+      "................",
+      "................",
+      ".....MMMMMM.....",
+      "....MDDDDDDM....",
+      "...MDDMDDDDDM...",
+      "...MDDDDDMDDM...",
+      "....MMMMMMMM....",
+      "..LLLLLLLLLLLL..",
+      ".LLLLLLLLLLLLLL.",
+      "..WWWWWWWWWWWW..",
+      "................",
+      "................",
+      "................"
+    ],
+    // 讀書動畫：攤開的魔法書
+    book: [
+      "................",
+      "................",
+      "................",
+      "................",
+      ".uLLLLLL.LLLLLLu",
+      ".uLBBBBLuLBBBBLu",
+      ".uLLLLLLuLLLLLLu",
+      ".uLBBBLLuLBBBLLu",
+      ".uLLLLLLuLLLLLLu",
+      ".uLBBBBLuLBBLLLu",
+      ".uLLLLLLuLLLLLLu",
+      ".uuuuuuuuuuuuuuu",
+      "................",
+      "................",
+      "................",
+      "................"
+    ],
+    // 原創同伴：橘色小狗「柑仔」
+    dog: [
+      "................",
+      "................",
+      "..oo......oo....",
+      ".oOOOOOOOOOOo...",
+      ".oOOOOOOOOOOo...",
+      ".oOKOOOOOOKOo...",
+      ".oOOOCCCCOOOo...",
+      "..oOCCKKCCOo....",
+      "...OCCCCCCO.....",
+      "...TTTTTTTT.....",
+      "..OOOOOOOOOO..O.",
+      "..OOOCCCCOOO.OO.",
+      "..OOOCCCCOOOOO..",
+      "..OO.OOOO.OO....",
+      "..CC.CCCC.CC....",
+      "................"
+    ],
+    // 原創同伴：紫色史萊姆「葡葡」
+    slime: [
+      "................",
+      "................",
+      "................",
+      "................",
+      ".....PPPPPP.....",
+      "...PPPPPPPPPP...",
+      "..PPVVPPPPPPPP..",
+      "..PVVPPPPPPPPP..",
+      ".PPPPPPPPPPPPPP.",
+      ".PPPKPPPPPPKPPP.",
+      ".PPPKPPPPPPKPPP.",
+      ".PPPPPPPPPPPPPP.",
+      ".PPPPPPKKPPPPPP.",
+      ".pPPPPPPPPPPPPp.",
+      "..pppppppppppp..",
+      "................"
     ]
   };
 
@@ -573,9 +747,9 @@
   let facing = 1;
   let walkTick = 0;
 
-  let chestActive = true;
+  let chestActive = false;           // 一開始沒有寶箱，等倒數結束才出現
   let chestX = 400, chestY = 180;
-  let chestCooldown = null;
+  let chestTimer = CHEST_INTERVAL;   // 距離下一個寶箱出現還有幾秒
 
   let isTraveling = false;
   let travelAnimTimer = null;
@@ -688,7 +862,7 @@
     chestActive = false;
     chestWrap.style.display = 'none';
 
-    if (Math.random() < 0.75) {
+    if (Math.random() < MIMIC_CHANCE) {
       state.mode = 'mimic';
       state.mood -= 10;
       state.energy -= 5;
@@ -700,10 +874,7 @@
       saveAndRender('「你看，真的是稀有魔導書！1% 的機率被我抽到了！」');
     }
 
-    clearTimeout(chestCooldown);
-    chestCooldown = setTimeout(() => {
-      spawnChest(state.map, true);
-    }, 7000);
+    chestTimer = CHEST_INTERVAL; // 重新倒數，60 秒後才會出現下一個寶箱
   }
 
   chestWrap.addEventListener('click', (e) => {
@@ -740,8 +911,12 @@
     targetY = posY;
 
     renderDebugBoxes();
-    spawnChest(mapId, false);
+    // 寶箱已經出現時才跟著換場景，不會因為切換場景就多一個
+    if (chestActive) spawnChest(mapId, false);
+    else chestWrap.style.display = 'none';
+    rerollCompanions();
     saveAndRender(m.quote);
+    renderClock();
   }
 
   function travelTo(mapId, skipAnim = false) {
@@ -845,6 +1020,11 @@
   }, 4000);
 
   function gameLoop() {
+    const now = performance.now();
+    const dt = Math.min(0.1, (now - lastTick) / 1000);
+    lastTick = now;
+    tickWorld(dt);
+
     if (!isTraveling) {
       const maxW = screen.clientWidth - 48;
       const maxH = screen.clientHeight - 48;
@@ -959,11 +1139,13 @@
     if (isTraveling) return;
     if (type === 'feed') {
       state.mode = 'normal';
+      playActionFx('feed');
       state.hunger += 20;
       state.mood += 10;
       saveAndRender('「這個漢堡排，比想像中還好吃呢。」');
     } else if (type === 'sleep') {
       state.mode = 'sleep';
+      playActionFx('sleep');
       targetX = posX;
       targetY = posY;
       state.energy += 25;
@@ -975,6 +1157,7 @@
         saveAndRender('「好睏，看不下去魔導書了……」');
         return;
       }
+      playActionFx('read');
       state.energy -= 10;
       state.exp += 25;
       state.mood += 15;
@@ -993,6 +1176,229 @@
     }
   }
 
+  // ===== 時間的流逝：4 分鐘一天 =====
+  const clockText = document.getElementById('clockText');
+  const dayTint = document.getElementById('dayTint');
+  let lastTick = performance.now();
+  let hudTimer = 0;
+
+  // 各時段的色調（乘在畫面上：白色 = 不變，越藍越暗 = 夜晚）
+  const TINTS = [
+    [0, [95, 105, 180]], [4.5, [95, 105, 180]], [6, [255, 205, 175]], [7.5, [255, 255, 255]],
+    [16.5, [255, 255, 255]], [18, [255, 186, 140]], [19.3, [170, 130, 190]], [20.5, [95, 105, 180]], [24, [95, 105, 180]]
+  ];
+  function tintAt(hour) {
+    for (let i = 1; i < TINTS.length; i++) {
+      if (hour <= TINTS[i][0]) {
+        const [h0, c0] = TINTS[i - 1], [h1, c1] = TINTS[i];
+        const t = (hour - h0) / (h1 - h0);
+        return c0.map((v, k) => Math.round(v + (c1[k] - v) * t));
+      }
+    }
+    return TINTS[0][1];
+  }
+  function phaseName(hour) {
+    if (hour < 4.5) return '深夜';
+    if (hour < 7) return '清晨';
+    if (hour < 16.5) return '白天';
+    if (hour < 19.3) return '黃昏';
+    return '夜晚';
+  }
+  function renderClock() {
+    const hh = String(Math.floor(state.clock)).padStart(2, '0');
+    const mm = String(Math.floor((state.clock % 1) * 6) * 10).padStart(2, '0');
+    const left = Math.max(0, Math.ceil(chestTimer));
+    const chestTxt = chestActive
+      ? '寶箱出現了'
+      : `下一個寶箱 ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`;
+    clockText.textContent = `第 ${state.day} 天 ${hh}:${mm} ${phaseName(state.clock)}｜${chestTxt}`;
+
+    let c = tintAt(state.clock);
+    if (maps[state.map].indoor) c = c.map(v => Math.round((v + 255) / 2));
+    dayTint.style.background = `rgb(${c[0]}, ${c[1]}, ${c[2]})`;
+  }
+
+  // 每一格畫面都會呼叫：推進時間、寶箱倒數、同伴
+  function tickWorld(dt) {
+    state.clock += dt * 24 / DAY_SECONDS;
+    if (state.clock >= 24) {
+      state.clock -= 24;
+      state.day += 1;
+      document.getElementById('dialogue').textContent = `過了午夜，現在是第 ${state.day} 天。`;
+    }
+
+    if (!chestActive) {
+      chestTimer -= dt;
+      if (chestTimer <= 0 && !isTraveling) {
+        spawnChest(state.map, true);
+        document.getElementById('dialogue').textContent = '（不知道什麼時候，那邊多了一個寶箱……）';
+      }
+    }
+
+    tickCompanions(dt);
+
+    hudTimer -= dt;
+    if (hudTimer <= 0) {
+      hudTimer = 0.5;
+      renderClock();
+    }
+  }
+
+  // ===== 隨機出現的同伴（原創角色） =====
+  const companions = [
+    {
+      name: '橘色小狗 柑仔',
+      sprite: 'dog',
+      lines: [
+        '「汪！」（尾巴搖個不停）',
+        '「汪汪！」（叼來一根樹枝，放在你腳邊）',
+        '「嗚——汪。」（聞了聞你的口袋，好像在找吃的）'
+      ]
+    },
+    {
+      name: '紫色史萊姆 葡葡',
+      sprite: 'slime',
+      lines: [
+        '「噗嚕。」（輕輕彈了一下）',
+        '「噗嚕噗嚕……」（慢慢攤成扁扁的一灘，又彈回來）',
+        '「……噗。」（好像在跟你打招呼）'
+      ]
+    }
+  ];
+
+  companions.forEach(c => {
+    const el = document.createElement('div');
+    el.className = 'companion';
+    el.title = c.name;
+    el.innerHTML = '<div class="shadow"></div>';
+    const cv = document.createElement('canvas');
+    cv.width = 16;
+    cv.height = 16;
+    el.appendChild(cv);
+    drawGrid(cv.getContext('2d'), c.sprite);
+    screen.appendChild(el);
+    c.el = el;
+    c.active = false;
+    c.greeted = false;
+    c.x = 0;
+    c.y = 0;
+    c.timer = 8 + Math.random() * 20; // 幾秒後出現 / 離開
+    el.addEventListener('click', (e) => {
+      e.stopPropagation(); // 點同伴不會讓主角走過去
+      greet(c);
+    });
+  });
+
+  function showCompanion(c) {
+    const w = screen.clientWidth || 640;
+    const h = screen.clientHeight || 360;
+    for (let i = 0; i < 25; i++) {
+      const x = 30 + Math.random() * (w - 90);
+      const y = 60 + Math.random() * (h - 120);
+      // 不站在水上，也不要直接出現在主角身上
+      if (!isBlocked(x - 4, y - 6) && Math.hypot(x - posX, y - posY) > 70) {
+        c.x = x;
+        c.y = y;
+        c.el.style.left = `${x}px`;
+        c.el.style.top = `${y}px`;
+        c.el.classList.add('show');
+        c.active = true;
+        c.greeted = false;
+        c.timer = 25 + Math.random() * 25; // 停留 25 ~ 50 秒
+        return;
+      }
+    }
+    c.timer = 10;
+  }
+
+  function hideCompanion(c) {
+    c.el.classList.remove('show');
+    c.active = false;
+    c.timer = 20 + Math.random() * 40; // 20 ~ 60 秒後再出現
+  }
+
+  // 切換場景時重新決定誰在場（每位各一半機率）
+  function rerollCompanions() {
+    companions.forEach(c => {
+      hideCompanion(c);
+      if (Math.random() < 0.5) showCompanion(c);
+    });
+  }
+
+  function greet(c) {
+    if (!c.active || isTraveling) return;
+    if (!c.greeted) state.mood += 3; // 每次出現只加一次心情
+    c.greeted = true;
+    const line = c.lines[Math.floor(Math.random() * c.lines.length)];
+    saveAndRender(`${c.name}：${line}`);
+    c.el.classList.remove('hop');
+    void c.el.offsetWidth;
+    c.el.classList.add('hop');
+  }
+
+  function tickCompanions(dt) {
+    companions.forEach(c => {
+      c.timer -= dt;
+      if (c.timer <= 0 && !isTraveling) {
+        if (c.active) hideCompanion(c);
+        else showCompanion(c);
+      }
+      // 主角走到旁邊會自動打招呼
+      if (c.active && !c.greeted && !isTraveling && state.mode === 'normal') {
+        const d = Math.hypot((posX + 24) - (c.x + 20), (posY + 24) - (c.y + 20));
+        if (d < 34) greet(c);
+      }
+    });
+  }
+
+  // ===== 餵食 / 讀書 / 睡覺的小動畫 =====
+  const fxLayer = document.getElementById('fxLayer');
+
+  function fxIcon(spriteName, cls, life) {
+    const c = document.createElement('canvas');
+    c.width = 16;
+    c.height = 16;
+    c.className = `fx-item ${cls}`;
+    drawGrid(c.getContext('2d'), spriteName);
+    fxLayer.appendChild(c);
+    setTimeout(() => c.remove(), life);
+  }
+
+  function fxText(txt, color, delay = 0, dx = 0) {
+    setTimeout(() => {
+      const s = document.createElement('span');
+      s.className = 'fx-text';
+      s.textContent = txt;
+      s.style.color = color;
+      s.style.left = `${18 + dx}px`;
+      s.style.setProperty('--dx', `${dx * 0.6}px`);
+      fxLayer.appendChild(s);
+      setTimeout(() => s.remove(), 1400);
+    }, delay);
+  }
+
+  function playActionFx(type) {
+    if (type === 'feed') {
+      fxIcon('meal', 'fx-eat', 1400);
+      [500, 750, 1000].forEach((d, i) => fxText('♥', '#f472b6', d, (i - 1) * 14));
+    } else if (type === 'read') {
+      fxIcon('book', 'fx-read', 1800);
+      [300, 700, 1100].forEach((d, i) => fxText('✦', '#ffe08a', d, (i - 1) * 16));
+    } else if (type === 'sleep') {
+      fxText('Z', '#a7d8de', 0, 10);
+    }
+  }
+
+  // 睡著的期間會一直冒出 Z
+  setInterval(() => {
+    if (state.mode === 'sleep' && !isTraveling) fxText('Z', '#a7d8de', 0, 6 + Math.random() * 10);
+  }, 800);
+
+  // 每 5 秒自動存檔（把時間與天數也存起來）
+  setInterval(() => {
+    localStorage.setItem('frieren_save', JSON.stringify(state));
+  }, 5000);
+
   // 視窗大小改變時，讓角色留在畫面內並重新擺放寶箱
   window.addEventListener('resize', () => {
     const maxW = screen.clientWidth - 48;
@@ -1002,6 +1408,7 @@
     targetX = posX;
     targetY = posY;
     if (chestActive) spawnChest(state.map, false);
+    companions.forEach(c => { if (c.active) hideCompanion(c); c.timer = 3; });
   });
 
   travelTo(state.map, true);
