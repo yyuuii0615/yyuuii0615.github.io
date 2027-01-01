@@ -380,6 +380,7 @@
       bg: 'map.png',
       quote: '「……這片草地很安靜，咦，那邊怎麼有個寶箱？」',
       chestPos: { rx: 0.30, ry: 0.56 },
+      spawn: { rx: 0.42, ry: 0.62 }, // 切換到這張地圖時的出生點（腳底位置）
       blocked: [
         { x: 0.72, y: 0.00, w: 0.28, h: 0.45 }, // 右上河流與瀑布
         { x: 0.48, y: 0.68, w: 0.16, h: 0.32 }  // 下方溪流
@@ -390,6 +391,7 @@
       bg: 'cave.png',
       quote: '「這裡的魔力結晶好漂亮，深處果然藏著寶箱呢。」',
       chestPos: { rx: 0.22, ry: 0.62 },
+      spawn: { rx: 0.50, ry: 0.45 }, // 切換到這張地圖時的出生點（腳底位置）
       blocked: [
         { x: 0.38, y: 0.58, w: 0.30, h: 0.28 }, // 中央地下湖
         { x: 0.68, y: 0.30, w: 0.22, h: 0.28 }  // 右側水池
@@ -400,6 +402,7 @@
       bg: 'church.png',
       quote: '「……辛梅爾那時候，也是在這裡的蒼月草花海旁邊呢。」',
       chestPos: { rx: 0.52, ry: 0.66 },
+      spawn: { rx: 0.40, ry: 0.72 }, // 切換到這張地圖時的出生點（腳底位置）
       blocked: [
         { x: 0.70, y: 0.58, w: 0.30, h: 0.42 }  // 右下溪流
       ]
@@ -409,6 +412,7 @@
       bg: 'ruins.png',
       quote: '「……石門後面那個寶箱，一定不是寶箱怪吧？（眼神發亮）」',
       chestPos: { rx: 0.54, ry: 0.36 },
+      spawn: { rx: 0.45, ry: 0.70 }, // 切換到這張地圖時的出生點（腳底位置）
       blocked: [
         { x: 0.00, y: 0.58, w: 0.26, h: 0.42 }  // 左下角小溪
       ]
@@ -603,6 +607,23 @@
     );
   }
 
+  // 如果 (px, py) 在禁行區裡，往外一圈一圈找最近的可行走位置
+  function findSafeSpot(px, py, mapId = state.map) {
+    const maxW = Math.max(0, (screen.clientWidth || 640) - 48);
+    const maxH = Math.max(0, (screen.clientHeight || 360) - 48);
+    const fit = (x, y) => [Math.max(0, Math.min(maxW, x)), Math.max(0, Math.min(maxH, y))];
+    [px, py] = fit(px, py);
+    if (!isBlocked(px, py, mapId)) return { x: px, y: py };
+    for (let r = 6; r <= Math.max(maxW, maxH); r += 6) {
+      for (let a = 0; a < 16; a++) {
+        const ang = (a / 16) * Math.PI * 2;
+        const [x, y] = fit(px + Math.cos(ang) * r, py + Math.sin(ang) * r);
+        if (!isBlocked(x, y, mapId)) return { x, y };
+      }
+    }
+    return { x: px, y: py };
+  }
+
   // 繪製除錯用的紅色禁行區框
   function renderDebugBoxes() {
     debugLayer.innerHTML = '';
@@ -710,8 +731,11 @@
 
     const w = screen.clientWidth || 640;
     const h = screen.clientHeight || 360;
-    posX = (w - 48) * 0.42;
-    posY = (h - 48) * 0.65;
+    // 出生點用「腳底」的比例座標，再確認不在禁行區裡
+    const sp = m.spawn || { rx: 0.45, ry: 0.70 };
+    const safe = findSafeSpot(sp.rx * w - 24, sp.ry * h - 44, mapId);
+    posX = safe.x;
+    posY = safe.y;
     targetX = posX;
     targetY = posY;
 
@@ -825,6 +849,14 @@
       const maxW = screen.clientWidth - 48;
       const maxH = screen.clientHeight - 48;
       let dxKey = 0, dyKey = 0;
+
+      // 保險：萬一站在禁行區裡（例如視窗大小改變），移到最近的可行走位置
+      if (isBlocked(posX, posY)) {
+        const safe = findSafeSpot(posX, posY);
+        posX = safe.x;
+        posY = safe.y;
+        if (isBlocked(targetX, targetY)) { targetX = posX; targetY = posY; }
+      }
 
       if (keys['ArrowLeft'] || keys['a'] || keys['A']) dxKey -= 1;
       if (keys['ArrowRight'] || keys['d'] || keys['D']) dxKey += 1;
@@ -960,6 +992,17 @@
       saveAndRender('芙莉蓮拿出了「只把衣服溶解的魔法」藥水……費倫：『快收起來啦！要是送給修塔爾克怎麼辦！』');
     }
   }
+
+  // 視窗大小改變時，讓角色留在畫面內並重新擺放寶箱
+  window.addEventListener('resize', () => {
+    const maxW = screen.clientWidth - 48;
+    const maxH = screen.clientHeight - 48;
+    posX = Math.max(0, Math.min(maxW, posX));
+    posY = Math.max(0, Math.min(maxH, posY));
+    targetX = posX;
+    targetY = posY;
+    if (chestActive) spawnChest(state.map, false);
+  });
 
   travelTo(state.map, true);
   gameLoop();
